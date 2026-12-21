@@ -58,6 +58,7 @@ The app speaks the LG webOS second-screen protocol over WebSocket (port 3000, or
 - `src/panels.rs`: Apps, Macros, TV info and Settings
 - `src/theme.rs`: palettes, fonts, custom widgets
 - `src/i18n.rs`: Indonesian/English strings
+- `src/update.rs`: update check against GitHub Releases
 
 ## Notes
 

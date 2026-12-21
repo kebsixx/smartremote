@@ -8,6 +8,7 @@ use crate::i18n::{is_en, set_en, tr};
 use crate::trf;
 use crate::theme::*;
 use crate::tv::{AppRef, Cmd, Macro, MacroStep};
+use crate::update;
 
 fn page_header(ui: &mut Ui, title: &str, sub: &str) {
     let p = *c();
@@ -896,7 +897,27 @@ impl App {
                 card(ui, |ui| {
                     ui.label(RichText::new(tr("Tentang")).font(bold(14.0)).color(p.text));
                     ui.add_space(2.0);
-                    ui.label(RichText::new(tr("SmartRemote Plus 1.0")).font(display(18.0)).color(p.text));
+                    ui.label(RichText::new(format!("SmartRemote Plus {}", update::current())).font(display(18.0)).color(p.text));
+                    ui.add_space(6.0);
+                    if let Some(v) = self.update_available.clone() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(trf!("Pembaruan v{}" => "Update v{}", v)).font(font(11.5)).color(p.accent));
+                            if btn(ui, vec2(104.0, 28.0), "Unduh", Some("link"), Kind::Accent).clicked() {
+                                update::open_releases();
+                            }
+                        });
+                    } else if self.update_checking {
+                        ui.label(RichText::new(tr("Memeriksa pembaruan...")).font(font(11.5)).color(p.muted));
+                    } else {
+                        ui.horizontal(|ui| {
+                            if btn(ui, vec2(120.0, 28.0), "Cek pembaruan", None, Kind::Soft).clicked() {
+                                self.check_update(ctx);
+                            }
+                            if self.update_error.is_some() {
+                                ui.label(RichText::new(tr("Gagal memeriksa pembaruan.")).font(font(11.0)).color(p.danger));
+                            }
+                        });
+                    }
                     ui.add_space(1.0);
                     ui.label(
                         RichText::new(tr("Remote TV LG webOS lewat jaringan lokal. Mandiri dan tidak berafiliasi dengan LG. Pengaturan tersimpan di folder data pengguna."))

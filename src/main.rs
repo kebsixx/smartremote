@@ -5,6 +5,7 @@ mod i18n;
 mod panels;
 mod theme;
 mod tv;
+mod update;
 
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,7 @@ fn main() {
     let mut start_sub = app::Sub::Nav;
     let mut theme_override: Option<usize> = None;
     let mut lang_override: Option<usize> = None;
+    let mut check_update = false;
     let mut i = 1;
     while i < args.len() {
         let next = args.get(i + 1).cloned().unwrap_or_default();
@@ -62,9 +64,22 @@ fn main() {
                 i += 2;
                 continue;
             }
+            "--check-update" => {
+                check_update = true;
+                i += 1;
+                continue;
+            }
             _ => {}
         }
         i += 1;
+    }
+    if check_update {
+        match update::check_now() {
+            Ok(Some(v)) => println!("versi baru tersedia: v{v}"),
+            Ok(None) => println!("sudah versi terbaru: v{}", update::current()),
+            Err(e) => println!("gagal memeriksa pembaruan: {e}"),
+        }
+        return;
     }
     let shot_mode = shot.is_some();
     let mut viewport = eframe::egui::ViewportBuilder::default()

@@ -9,6 +9,7 @@ use eframe::egui::{
 
 use crate::theme::*;
 use crate::tv::{self, Cmd, Config, Event, MacroStep, Profile, TvApp, TvChannel};
+use crate::update;
 
 use crate::i18n::tr;
 use crate::trf;
@@ -143,6 +144,11 @@ pub struct App {
     pub(crate) demo: Demo,
 
     pub(crate) shot: Option<Shot>,
+
+    pub(crate) update_rx: Option<Receiver<Result<Option<String>, String>>>,
+    pub(crate) update_available: Option<String>,
+    pub(crate) update_checking: bool,
+    pub(crate) update_error: Option<String>,
 }
 
 impl App {
@@ -204,6 +210,10 @@ impl App {
             demo_on: false,
             demo: Demo::new(),
             shot: shot.map(|path| Shot { path, frames: 0 }),
+            update_rx: None,
+            update_available: None,
+            update_checking: false,
+            update_error: None,
         };
         if app.cfg.active >= app.cfg.profiles.len() {
             app.cfg.active = 0;
@@ -212,6 +222,9 @@ impl App {
             app.demo_on = true;
             app.demo_sync();
             app.toast = None;
+        }
+        if !readonly {
+            app.check_update(&cc.egui_ctx);
         }
         app
     }
@@ -233,6 +246,45 @@ impl App {
         self.log.push(tr(&line).to_string());
         if self.log.len() > 12 {
             self.log.remove(0);
+        }
+    }
+
+    pub(crate) fn check_update(&mut self, ctx: &egui::Context) {
+        if self.update_checking {
+            return;
+        }
+        self.update_checking = true;
+        self.update_error = None;
+        let (tx, rx) = mpsc::channel();
+        self.update_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(update::check_now());
+            ctx.request_repaint();
+        });
+    }
+
+    fn poll_update(&mut self) {
+        let msg = match &self.update_rx {
+            Some(rx) => match rx.try_recv() {
+                Ok(r) => r,
+                Err(mpsc::TryRecvError::Empty) => return,
+                Err(mpsc::TryRecvError::Disconnected) => Err("pemeriksaan gagal".to_string()),
+            },
+            None => return,
+        };
+        self.update_rx = None;
+        self.update_checking = false;
+        match msg {
+            Ok(Some(v)) => {
+                self.update_available = Some(v.clone());
+                self.toast_msg(trf!(
+                    "Pembaruan v{} tersedia. Buka Pengaturan untuk mengunduh." => "Update v{} available. Open Settings to download.",
+                    v
+                ));
+            }
+            Ok(None) => {}
+            Err(e) => self.update_error = Some(e),
         }
     }
 
@@ -673,6 +725,9 @@ impl App {
                 if active { bold(13.0) } else { font(13.0) },
                 fg,
             );
+            if tab == Tab::Settings && self.update_available.is_some() {
+                painter.circle_filled(pos2(rect.right() - 14.0, rect.center().y), 3.5, p.accent);
+            }
             if resp.clicked() {
                 self.tab = tab;
             }
@@ -771,7 +826,7 @@ impl App {
         painter.text(
             pos2(rect.left() + 15.0, rect.center().y),
             Align2::LEFT_CENTER,
-            tr("SmartRemote Plus 1.0"),
+            format!("SmartRemote Plus {}", update::current()),
             font(11.0),
             p.dim,
         );
@@ -1641,6 +1696,7 @@ impl eframe::App for App {
         while let Ok(ev) = self.ev_rx.try_recv() {
             self.on_event(ev);
         }
+        self.poll_update();
         let p = *c();
 
         egui::Panel::left("nav")

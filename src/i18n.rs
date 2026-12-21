@@ -246,6 +246,12 @@ pub fn tr(id: &str) -> &str {
         "Menunggu persetujuan TV" => "Waiting for TV approval",
         "Menunggu PIN" => "Waiting for PIN",
 
+        // ---------- pembaruan ----------
+        "Cek pembaruan" => "Check for updates",
+        "Memeriksa pembaruan..." => "Checking for updates...",
+        "Gagal memeriksa pembaruan." => "Could not check for updates.",
+        "Unduh" => "Download",
+
         // ---------- pesan dari worker TV ----------
         "URL tidak valid" => "Invalid URL",
         "Koneksi ke TV terputus." => "Connection to the TV was lost.",
