@@ -696,6 +696,7 @@ impl App {
     pub(crate) fn tab_settings(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         let p = *c();
         page_header(ui, "Pengaturan", "Tema, mode tanpa TV, dan pintasan keyboard.");
+        ui.add_space(4.0);
         let gap = 14.0;
         let full = ui.available_width();
         let left_w = ((full - gap) * 0.52).max(330.0);
@@ -711,7 +712,7 @@ impl App {
                         plus_badge(ui);
                     });
                     ui.label(RichText::new(tr("Empat tema lengkap; warna teks dan tombol ikut menyesuaikan.")).font(font(11.5)).color(p.muted));
-                    ui.add_space(8.0);
+                    ui.add_space(12.0);
                     let gap_t = 10.0;
                     let w = ui.available_width();
                     let tw = (w - gap_t) / 2.0;
@@ -784,7 +785,7 @@ impl App {
                     }
                 });
 
-                ui.add_space(8.0);
+                ui.add_space(12.0);
                 card(ui, |ui| {
                     ui.label(RichText::new(tr("Pintasan keyboard")).font(bold(14.0)).color(p.text));
                     ui.label(RichText::new(tr("Berfungsi di tab Ringkasan, sub-tab Navigasi, saat tidak mengetik.")).font(font(11.5)).color(p.muted));
@@ -837,7 +838,7 @@ impl App {
                     ui.label(RichText::new(tr("Indonesia atau English untuk seluruh teks aplikasi.")).font(font(11.5)).color(p.muted));
                 });
 
-                ui.add_space(8.0);
+                ui.add_space(12.0);
                 card(ui, |ui| {
                     let w = ui.available_width();
                     let (r, _) = ui.allocate_exact_size(vec2(w, 28.0), Sense::hover());
@@ -864,7 +865,7 @@ impl App {
                     );
                 });
 
-                ui.add_space(8.0);
+                ui.add_space(12.0);
                 card(ui, |ui| {
                     ui.label(RichText::new(tr("Versi Plus")).font(bold(14.0)).color(p.text));
                     ui.label(RichText::new(tr("Semua fitur di bawah ini sudah terbuka di aplikasi ini.")).font(font(11.5)).color(p.muted));
@@ -893,7 +894,7 @@ impl App {
                     }
                 });
 
-                ui.add_space(8.0);
+                ui.add_space(12.0);
                 card(ui, |ui| {
                     ui.label(RichText::new(tr("Tentang")).font(bold(14.0)).color(p.text));
                     ui.add_space(2.0);
@@ -902,6 +903,7 @@ impl App {
                     if let Some(v) = self.update_available.clone() {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(trf!("Pembaruan v{}" => "Update v{}", v)).font(font(11.5)).color(p.accent));
+                            ui.add_space(10.0);
                             if btn(ui, vec2(104.0, 28.0), "Unduh", Some("link"), Kind::Accent).clicked() {
                                 update::open_releases();
                             }
