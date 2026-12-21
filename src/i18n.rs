@@ -316,6 +316,11 @@ pub fn tr(id: &str) -> &str {
         "Mati" => "Off",
         "Buka" => "Open",
 
+        "Grafit" => "Graphite",
+        "Samudra" => "Ocean",
+        "Kertas" => "Paper",
+        "Senja" => "Dusk",
+
         // ---------- deskripsi tema ----------
         "Abu hangat dengan aksen amber." => "Warm gray with an amber accent.",
         "Biru tinta dengan aksen langit." => "Ink blue with a sky accent.",
@@ -336,7 +341,7 @@ pub fn tr(id: &str) -> &str {
         "Pointer untuk menggerakkan kursor dan menggulir" => "Pointer to move the cursor and scroll",
         "Makro: banyak tombol dijalankan berurutan" => "Macros: many buttons run in sequence",
         "TV tersimpan tanpa batas, plus nyalakan lewat Wake-on-LAN" => "Unlimited saved TVs, plus power on via Wake-on-LAN",
-        "Empat tema: Grafit, Samudra, Kertas, dan Senja" => "Four themes: Grafit, Samudra, Kertas, and Senja",
+        "Empat tema: Grafit, Samudra, Kertas, dan Senja" => "Four themes: Graphite, Ocean, Paper, and Dusk",
 
         _ => id,
     }

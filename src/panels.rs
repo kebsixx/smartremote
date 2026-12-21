@@ -723,7 +723,7 @@ impl App {
                             for col in 0..2 {
                                 let i = row * 2 + col;
                                 let (name, desc) = THEME_INFO[i];
-                                let desc = tr(desc);
+                                let (name, desc) = (tr(name), tr(desc));
                                 let pal = pal_at(i);
                                 let active = theme_index() == i;
                                 let (r, resp) = ui.allocate_exact_size(vec2(tw, 88.0), Sense::click());
@@ -780,7 +780,7 @@ impl App {
                         set_theme(i);
                         install_style(ctx);
                         self.save();
-                        self.toast_msg(trf!("Tema {} dipakai." => "Theme {} applied.", THEME_INFO[i].0));
+                        self.toast_msg(trf!("Tema {} dipakai." => "Theme {} applied.", tr(THEME_INFO[i].0)));
                         ctx.request_repaint();
                     }
                 });
