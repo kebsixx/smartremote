@@ -661,10 +661,10 @@ impl App {
                         "Demo"
                     } else {
                         match self.status {
-                            Status::Connected => "Terhubung",
-                            Status::Connecting(_) => "Menunggu persetujuan TV",
-                            Status::NeedPin => "Menunggu PIN",
-                            Status::Disconnected => "Belum terhubung",
+                            Status::Connected => tr("Terhubung"),
+                            Status::Connecting(_) => tr("Menunggu persetujuan TV"),
+                            Status::NeedPin => tr("Menunggu PIN"),
+                            Status::Disconnected => tr("Belum terhubung"),
                         }
                     };
                     kv_row(ui, "Status", status_txt);

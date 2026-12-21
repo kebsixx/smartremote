@@ -599,7 +599,7 @@ impl App {
         if !self.connected_ip.is_empty() {
             return self.connected_ip.clone();
         }
-        "Belum ada TV terhubung".to_string()
+        tr("Belum ada TV terhubung").to_string()
     }
 
     pub(crate) fn status_line(&self) -> (Color32, String) {
@@ -1325,7 +1325,7 @@ impl App {
             let w = ui.available_width();
             let (rect, _) = ui.allocate_exact_size(vec2(w, 22.0), Sense::hover());
             ui.painter().text(pos2(rect.left(), rect.center().y), Align2::LEFT_CENTER, tr("Saluran"), bold(14.5), p.text);
-            let now = if self.channel_num.is_empty() { "Belum ada data".to_string() } else { format!("CH {:0>2}", truncate(&self.channel_num, 3)) };
+            let now = if self.channel_num.is_empty() { tr("Belum ada data").to_string() } else { format!("CH {:0>2}", truncate(&self.channel_num, 3)) };
             ui.painter().text(pos2(rect.right(), rect.center().y), Align2::RIGHT_CENTER, &now, font(11.5), p.dim);
             ui.add_space(2.0);
             let (rrow, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
@@ -1337,7 +1337,7 @@ impl App {
                 let num = format!("{:0>2}", truncate(&self.channel_num, 3));
                 painter.text(pos2(rrow.left(), rrow.center().y + 1.0), Align2::LEFT_CENTER, &num, display(34.0), p.accent);
                 let nx = rrow.left() + 54.0;
-                let name = if self.channel_name.is_empty() { "Tanpa nama" } else { &self.channel_name };
+                let name = if self.channel_name.is_empty() { tr("Tanpa nama") } else { &self.channel_name };
                 let maxc = (((rrow.right() - nx) / 6.6).max(6.0)) as usize;
                 painter.text(pos2(nx, rrow.center().y), Align2::LEFT_CENTER, truncate(name, maxc), font(12.5), p.muted);
             }
@@ -1758,7 +1758,7 @@ pub fn step_label(step: &MacroStep) -> String {
             }
         }
         MacroStep::App { name, .. } => trf!("Buka {}" => "Open {}", name),
-        MacroStep::Text(t) => format!("Tulis \"{}\"", truncate(t, 14)),
+        MacroStep::Text(t) => trf!("Tulis \"{}\"" => "Type \"{}\"", truncate(t, 14)),
     }
 }
 

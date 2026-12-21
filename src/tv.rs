@@ -8,6 +8,9 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+
+use crate::i18n::tr;
+use crate::trf;
 use eframe::egui;
 use tungstenite::client::{client as ws_client, IntoClientRequest};
 use tungstenite::stream::MaybeTlsStream;
@@ -48,7 +51,7 @@ pub struct AppRef {
     pub name: String,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub profiles: Vec<Profile>,
@@ -60,8 +63,25 @@ pub struct Config {
     pub favorites: Vec<AppRef>,
     #[serde(default)]
     pub theme: usize,
-    #[serde(default)]
+    #[serde(default = "default_lang")]
     pub lang: usize,
+}
+
+fn default_lang() -> usize {
+    1
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            profiles: Vec::new(),
+            active: 0,
+            macros: Vec::new(),
+            favorites: Vec::new(),
+            theme: 0,
+            lang: default_lang(),
+        }
+    }
 }
 
 pub fn config_path() -> PathBuf {
@@ -173,7 +193,7 @@ fn ws_connect(url: &str) -> Result<Ws, String> {
         .unwrap_or(if tls { 443 } else { 80 });
     let addr: SocketAddr = format!("{}:{}", host, port)
         .parse()
-        .map_err(|e| format!("Alamat TV tidak valid: {e}"))?;
+        .map_err(|e| trf!("Alamat TV tidak valid: {e}" => "Invalid TV address: {e}"))?;
     let tcp = TcpStream::connect_timeout(&addr, Duration::from_millis(2500))
         .map_err(|e| format!("tidak bisa terhubung ({e})"))?;
     let _ = tcp.set_nodelay(true);
@@ -184,10 +204,10 @@ fn ws_connect(url: &str) -> Result<Ws, String> {
             .danger_accept_invalid_certs(true)
             .danger_accept_invalid_hostnames(true)
             .build()
-            .map_err(|e| format!("TLS gagal disiapkan ({e})"))?;
+            .map_err(|e| trf!("TLS gagal disiapkan ({e})" => "TLS setup failed ({e})"))?;
         let s = connector
             .connect(&host, tcp)
-            .map_err(|e| format!("TLS gagal ({e})"))?;
+            .map_err(|e| trf!("TLS gagal ({e})" => "TLS failed ({e})"))?;
         MaybeTlsStream::NativeTls(s)
     } else {
         MaybeTlsStream::Plain(tcp)
@@ -422,8 +442,7 @@ impl Worker {
             Err(e1) => match ws_connect(&plain) {
                 Ok(w) => (w, plain),
                 Err(e2) => {
-                    self.emit(Event::Disconnected(format!(
-                        "Tidak dapat terhubung ke TV di {}. Pastikan TV menyala dan berada di Wi-Fi yang sama. ({} / {})",
+                    self.emit(Event::Disconnected(trf!("Tidak dapat terhubung ke TV di {}. Pastikan TV menyala dan berada di Wi-Fi yang sama. ({} / {})" => "Cannot connect to the TV at {}. Make sure the TV is on and on the same Wi-Fi. ({} / {})",
                         ip, e1, e2
                     )));
                     return;
@@ -440,7 +459,7 @@ impl Worker {
         self.ptr_waiting = false;
         self.ptr_denied = false;
         self.connect_at = Some(Instant::now());
-        self.emit(Event::Log(format!("Tersambung ke {} - mendaftar ke TV.", used)));
+        self.emit(Event::Log(trf!("Tersambung ke {} - mendaftar ke TV." => "Connected to {} - registering with the TV.", used)));
         let msg = register_msg(key, None, true);
         self.send_raw(&msg);
     }
@@ -507,7 +526,7 @@ impl Worker {
         } else if lower.contains("cancel") {
             "Permintaan koneksi ditolak di TV.".to_string()
         } else {
-            format!("TV menolak pendaftaran: {}", msg)
+            trf!("TV menolak pendaftaran: {}" => "TV rejected the registration: {}", msg)
         };
         self.disconnected(&reason);
     }
@@ -544,7 +563,7 @@ impl Worker {
             }
             Err(e) => {
                 self.ptr_waiting = false;
-                self.emit(Event::Log(format!("Soket tombol TV gagal: {}", e)));
+                self.emit(Event::Log(trf!("Soket tombol TV gagal: {}" => "TV button socket failed: {}", e)));
             }
         }
     }
@@ -557,7 +576,7 @@ impl Worker {
             || lower.contains("403")
             || lower.contains("denied");
         let shown = if reason.is_empty() { "tanpa keterangan" } else { reason };
-        self.emit(Event::Log(format!("Tombol TV ditolak: {}", shown)));
+        self.emit(Event::Log(trf!("Tombol TV ditolak: {}" => "TV button rejected: {}", shown)));
         if denied && !self.ptr_denied && self.ws.is_some() {
             self.ptr_denied = true;
             self.pending_buttons.clear();
@@ -614,8 +633,7 @@ impl Worker {
             if let Some(t) = self.connect_at {
                 if t.elapsed() > Duration::from_secs(35) {
                     let ip = self.ip.clone();
-                    self.disconnected(&format!(
-                        "TV di {} tidak menjawab. Pastikan TV menyala dan satu jaringan, lalu coba lagi.",
+                    self.disconnected(&trf!("TV di {} tidak menjawab. Pastikan TV menyala dan satu jaringan, lalu coba lagi." => "The TV at {} is not responding. Make sure it is on and on the same network, then try again.",
                         ip
                     ));
                     return;
@@ -641,7 +659,7 @@ impl Worker {
             Err(tungstenite::Error::ConnectionClosed) | Err(tungstenite::Error::AlreadyClosed) => {
                 self.disconnected("Koneksi ke TV terputus.");
             }
-            Err(e) => self.disconnected(&format!("Koneksi ke TV terputus: {}", e)),
+            Err(e) => self.disconnected(&trf!("Koneksi ke TV terputus: {}" => "Connection to the TV was lost: {}", e)),
         }
     }
 
@@ -677,7 +695,7 @@ impl Worker {
                     self.pointer_failure(&msg);
                 } else {
                     let shown = if msg.is_empty() { "kesalahan tidak diketahui" } else { &msg };
-                    self.emit(Event::Log(format!("TV menolak perintah ({}): {}", id, shown)));
+                    self.emit(Event::Log(trf!("TV menolak perintah ({}): {}" => "TV rejected the command ({}): {}", id, shown)));
                 }
             }
             _ => {}
@@ -1049,7 +1067,7 @@ fn tcp_sweep(hosts: &[std::net::Ipv4Addr], found: &mut BTreeMap<String, FoundTv>
     for ip in hits.lock().unwrap().iter() {
         found.insert(
             ip.to_string(),
-            FoundTv { ip: ip.to_string(), name: "Kandidat TV di jaringan".to_string() },
+            FoundTv { ip: ip.to_string(), name: tr("Kandidat TV di jaringan").to_string() },
         );
     }
 }
@@ -1093,7 +1111,7 @@ fn parse_ssdp_from(resp: &str, from: std::net::IpAddr) -> Option<FoundTv> {
     if !is_lg {
         return None;
     }
-    Some(FoundTv { ip, name: "TV LG webOS".to_string() })
+    Some(FoundTv { ip, name: tr("TV LG webOS").to_string() })
 }
 
 #[cfg(test)]
