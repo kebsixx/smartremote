@@ -118,6 +118,7 @@ pub struct App {
     pub(crate) channels: Vec<TvChannel>,
     pub(crate) volume: i32,
     pub(crate) muted: bool,
+    pub(crate) playing: bool,
     pub(crate) channel_name: String,
     pub(crate) channel_num: String,
 
@@ -192,6 +193,7 @@ impl App {
             channels: Vec::new(),
             volume: 0,
             muted: false,
+            playing: true,
             channel_name: String::new(),
             channel_num: String::new(),
             found: Vec::new(),
@@ -1169,17 +1171,20 @@ impl App {
             }
         });
         ui.add_space(8.0);
-        let mw = (w - 4.0 * 6.0) / 5.0;
+        let mw = (w - 3.0 * 6.0) / 4.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
+            let (pcmd, picon, plabel) = if self.playing { ("Pause", "pause", "Jeda") } else { ("Play", "play", "Play") };
             for (cmd, icon, label) in [
                 ("Rew", "rew", "Mundur"),
-                ("Play", "play", "Play"),
-                ("Pause", "pause", "Jeda"),
+                (pcmd, picon, plabel),
                 ("Stop", "stop", "Stop"),
                 ("Ff", "ff", "Maju"),
             ] {
                 if btn(ui, vec2(mw, 36.0), tr(label), Some(icon), Kind::Key).clicked() {
+                    if cmd == "Play" || cmd == "Pause" {
+                        self.playing = !self.playing;
+                    }
                     pressed = Some(cmd.to_string());
                 }
             }
