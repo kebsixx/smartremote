@@ -867,6 +867,43 @@ impl App {
 
                 ui.add_space(12.0);
                 card(ui, |ui| {
+                    ui.label(RichText::new(tr("Tentang")).font(bold(14.0)).color(p.text));
+                    ui.add_space(2.0);
+                    ui.label(RichText::new(format!("SmartRemote Plus {}", update::current())).font(display(18.0)).color(p.text));
+                    ui.add_space(6.0);
+                    if let Some(v) = self.update_available.clone() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(trf!("Pembaruan v{}" => "Update v{}", v)).font(font(11.5)).color(p.accent));
+                            ui.add_space(10.0);
+                            if self.update_downloading {
+                                ui.label(RichText::new(tr("Mengunduh pembaruan...")).font(font(11.5)).color(p.muted));
+                            } else if btn(ui, vec2(104.0, 28.0), "Pasang", Some("link"), Kind::Accent).clicked() {
+                                self.start_download(ctx);
+                            }
+                        });
+                    } else if self.update_checking {
+                        ui.label(RichText::new(tr("Memeriksa pembaruan...")).font(font(11.5)).color(p.muted));
+                    } else {
+                        if btn(ui, vec2(120.0, 28.0), "Cek pembaruan", None, Kind::Soft).clicked() {
+                            self.check_update(ctx);
+                        }
+                        if self.update_current {
+                            ui.label(RichText::new(trf!("Sudah versi terbaru (v{})." => "You're up to date (v{}).", update::current())).font(font(11.0)).color(p.muted));
+                        }
+                    }
+                    if let Some(e) = self.update_error.clone() {
+                        ui.label(RichText::new(tr("Gagal memeriksa atau memasang pembaruan.")).font(font(11.0)).color(p.danger));
+                        ui.label(RichText::new(truncate(&e, 64)).font(font(10.0)).color(p.dim));
+                    }
+                    ui.add_space(1.0);
+                    ui.label(
+                        RichText::new(tr("Remote TV LG webOS lewat jaringan lokal. Mandiri dan tidak berafiliasi dengan LG. Pengaturan tersimpan di folder data pengguna."))
+                            .font(font(11.5))
+                            .color(p.muted),
+                    );
+                });
+                ui.add_space(12.0);
+                card(ui, |ui| {
                     ui.label(RichText::new(tr("Versi Plus")).font(bold(14.0)).color(p.text));
                     ui.label(RichText::new(tr("Semua fitur di bawah ini sudah terbuka di aplikasi ini.")).font(font(11.5)).color(p.muted));
                     ui.add_space(4.0);
@@ -894,38 +931,6 @@ impl App {
                     }
                 });
 
-                ui.add_space(12.0);
-                card(ui, |ui| {
-                    ui.label(RichText::new(tr("Tentang")).font(bold(14.0)).color(p.text));
-                    ui.add_space(2.0);
-                    ui.label(RichText::new(format!("SmartRemote Plus {}", update::current())).font(display(18.0)).color(p.text));
-                    ui.add_space(6.0);
-                    if let Some(v) = self.update_available.clone() {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(trf!("Pembaruan v{}" => "Update v{}", v)).font(font(11.5)).color(p.accent));
-                            ui.add_space(10.0);
-                            if self.update_downloading {
-                                ui.label(RichText::new(tr("Mengunduh pembaruan...")).font(font(11.5)).color(p.muted));
-                            } else if btn(ui, vec2(104.0, 28.0), "Pasang", Some("link"), Kind::Accent).clicked() {
-                                self.start_download(ctx);
-                            }
-                        });
-                    } else if self.update_checking {
-                        ui.label(RichText::new(tr("Memeriksa pembaruan...")).font(font(11.5)).color(p.muted));
-                    } else if btn(ui, vec2(120.0, 28.0), "Cek pembaruan", None, Kind::Soft).clicked() {
-                        self.check_update(ctx);
-                    }
-                    if let Some(e) = self.update_error.clone() {
-                        ui.label(RichText::new(tr("Gagal memeriksa atau memasang pembaruan.")).font(font(11.0)).color(p.danger));
-                        ui.label(RichText::new(truncate(&e, 64)).font(font(10.0)).color(p.dim));
-                    }
-                    ui.add_space(1.0);
-                    ui.label(
-                        RichText::new(tr("Remote TV LG webOS lewat jaringan lokal. Mandiri dan tidak berafiliasi dengan LG. Pengaturan tersimpan di folder data pengguna."))
-                            .font(font(11.5))
-                            .color(p.muted),
-                    );
-                });
             });
         });
         self.footer(ui);

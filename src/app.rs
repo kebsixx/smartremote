@@ -150,6 +150,7 @@ pub struct App {
     pub(crate) update_available: Option<String>,
     pub(crate) update_checking: bool,
     pub(crate) update_downloading: bool,
+    pub(crate) update_current: bool,
     pub(crate) update_error: Option<String>,
 }
 
@@ -217,6 +218,7 @@ impl App {
             update_available: None,
             update_checking: false,
             update_downloading: false,
+            update_current: false,
             update_error: None,
         };
         if app.cfg.active >= app.cfg.profiles.len() {
@@ -259,6 +261,7 @@ impl App {
         }
         self.update_checking = true;
         self.update_error = None;
+        self.update_current = false;
         let (tx, rx) = mpsc::channel();
         self.update_rx = Some(rx);
         let ctx = ctx.clone();
@@ -297,12 +300,13 @@ impl App {
         match msg {
             update::Msg::Checked(Ok(Some(v))) => {
                 self.update_available = Some(v.clone());
+                self.update_current = false;
                 self.toast_msg(trf!(
                     "Pembaruan v{} tersedia. Buka Pengaturan untuk memasang." => "Update v{} available. Open Settings to install.",
                     v
                 ));
             }
-            update::Msg::Checked(Ok(None)) => {}
+            update::Msg::Checked(Ok(None)) => self.update_current = true,
             update::Msg::Checked(Err(e)) => self.update_error = Some(e),
             update::Msg::Downloaded(Ok(path)) => {
                 self.update_downloading = false;
