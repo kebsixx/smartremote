@@ -146,9 +146,10 @@ pub struct App {
 
     pub(crate) shot: Option<Shot>,
 
-    pub(crate) update_rx: Option<Receiver<Result<Option<String>, String>>>,
+    pub(crate) update_rx: Option<Receiver<update::Msg>>,
     pub(crate) update_available: Option<String>,
     pub(crate) update_checking: bool,
+    pub(crate) update_downloading: bool,
     pub(crate) update_error: Option<String>,
 }
 
@@ -215,6 +216,7 @@ impl App {
             update_rx: None,
             update_available: None,
             update_checking: false,
+            update_downloading: false,
             update_error: None,
         };
         if app.cfg.active >= app.cfg.profiles.len() {
@@ -261,7 +263,22 @@ impl App {
         self.update_rx = Some(rx);
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(update::check_now());
+            let _ = tx.send(update::Msg::Checked(update::check_now()));
+            ctx.request_repaint();
+        });
+    }
+
+    pub(crate) fn start_download(&mut self, ctx: &egui::Context) {
+        if self.update_downloading {
+            return;
+        }
+        self.update_downloading = true;
+        self.update_error = None;
+        let (tx, rx) = mpsc::channel();
+        self.update_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(update::Msg::Downloaded(update::download_now()));
             ctx.request_repaint();
         });
     }
@@ -271,22 +288,32 @@ impl App {
             Some(rx) => match rx.try_recv() {
                 Ok(r) => r,
                 Err(mpsc::TryRecvError::Empty) => return,
-                Err(mpsc::TryRecvError::Disconnected) => Err("pemeriksaan gagal".to_string()),
+                Err(mpsc::TryRecvError::Disconnected) => update::Msg::Checked(Err("pemeriksaan gagal".to_string())),
             },
             None => return,
         };
         self.update_rx = None;
         self.update_checking = false;
         match msg {
-            Ok(Some(v)) => {
+            update::Msg::Checked(Ok(Some(v))) => {
                 self.update_available = Some(v.clone());
                 self.toast_msg(trf!(
-                    "Pembaruan v{} tersedia. Buka Pengaturan untuk mengunduh." => "Update v{} available. Open Settings to download.",
+                    "Pembaruan v{} tersedia. Buka Pengaturan untuk memasang." => "Update v{} available. Open Settings to install.",
                     v
                 ));
             }
-            Ok(None) => {}
-            Err(e) => self.update_error = Some(e),
+            update::Msg::Checked(Ok(None)) => {}
+            update::Msg::Checked(Err(e)) => self.update_error = Some(e),
+            update::Msg::Downloaded(Ok(path)) => {
+                self.update_downloading = false;
+                if let Err(e) = update::install_and_restart(&path) {
+                    self.update_error = Some(e);
+                }
+            }
+            update::Msg::Downloaded(Err(e)) => {
+                self.update_downloading = false;
+                self.update_error = Some(e);
+            }
         }
     }
 

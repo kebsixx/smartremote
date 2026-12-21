@@ -250,6 +250,9 @@ pub fn tr(id: &str) -> &str {
         "Cek pembaruan" => "Check for updates",
         "Memeriksa pembaruan..." => "Checking for updates...",
         "Gagal memeriksa pembaruan." => "Could not check for updates.",
+        "Gagal memeriksa atau memasang pembaruan." => "Could not check for or install the update.",
+        "Mengunduh pembaruan..." => "Downloading update...",
+        "Pasang" => "Install",
         "Unduh" => "Download",
 
         // ---------- pesan dari worker TV ----------

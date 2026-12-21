@@ -10,6 +10,10 @@ mod update;
 use std::path::{Path, PathBuf};
 
 fn main() {
+    // Sisa exe lama dari self-update sebelumnya.
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(exe.with_extension("old.exe"));
+    }
     let args: Vec<String> = std::env::args().collect();
     let mut shot: Option<PathBuf> = None;
     let mut start_tab = app::Tab::Overview;
@@ -17,6 +21,7 @@ fn main() {
     let mut theme_override: Option<usize> = None;
     let mut lang_override: Option<usize> = None;
     let mut check_update = false;
+    let mut download_update = false;
     let mut i = 1;
     while i < args.len() {
         let next = args.get(i + 1).cloned().unwrap_or_default();
@@ -69,9 +74,21 @@ fn main() {
                 i += 1;
                 continue;
             }
+            "--download-update" => {
+                download_update = true;
+                i += 1;
+                continue;
+            }
             _ => {}
         }
         i += 1;
+    }
+    if download_update {
+        match update::download_now() {
+            Ok(p) => println!("terunduh: {}", p.display()),
+            Err(e) => println!("gagal mengunduh: {e}"),
+        }
+        return;
     }
     if check_update {
         match update::check_now() {
