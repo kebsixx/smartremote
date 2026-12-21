@@ -63,3 +63,7 @@ The app speaks the LG webOS second-screen protocol over WebSocket (port 3000, or
 
 - Independent project, not affiliated with LG.
 - Settings are stored in `%APPDATA%\SmartRemotePlus\config.json`.
+
+## License
+
+MIT
