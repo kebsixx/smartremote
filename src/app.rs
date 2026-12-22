@@ -176,11 +176,12 @@ impl App {
         install_style(&cc.egui_ctx);
 
         let readonly = shot.is_some();
+        // Versi ini belum pernah dilihat (termasuk config lama tanpa last_seen_version) → tampilkan.
         let whats_new_open = !readonly
             && cfg
                 .last_seen_version
-                .as_deref()
-                .is_some_and(|v| update::newer(update::current(), v));
+                .as_ref()
+                .map_or(true, |v| update::newer(update::current(), v));
 
         let (cmd_tx, cmd_rx) = mpsc::channel::<Cmd>();
         let (ev_tx, ev_rx) = mpsc::channel::<Event>();
@@ -233,11 +234,6 @@ impl App {
         };
         if app.cfg.active >= app.cfg.profiles.len() {
             app.cfg.active = 0;
-        }
-        // Instalasi baru: tandai diam-diam, dialog "Yang baru" hanya muncul setelah pembaruan.
-        if app.cfg.last_seen_version.is_none() {
-            app.cfg.last_seen_version = Some(update::current().to_string());
-            app.save();
         }
         if app.shot.is_some() {
             app.demo_on = true;
@@ -1727,7 +1723,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
                         for app in row {
-                            if btn(ui, vec2(bw, 38.0), &app.title, None, Kind::Key).clicked() {
+                            if btn(ui, vec2(bw, 38.0), &truncate(&app.title, 16), None, Kind::Key).clicked() {
                                 launch = Some(app.clone());
                             }
                         }
@@ -1831,11 +1827,16 @@ impl App {
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         let mut any = false;
-                        for (v, items) in &entries {
-                            if let Some(seen) = &seen {
-                                if !update::newer(v, seen) {
-                                    continue;
+                        for (i, (v, items)) in entries.iter().enumerate() {
+                            match &seen {
+                                Some(seen) => {
+                                    if !update::newer(v, seen) {
+                                        continue;
+                                    }
                                 }
+                                // Belum pernah tercatat: cukup versi terbaru.
+                                None if i > 0 => break,
+                                None => {}
                             }
                             any = true;
                             ui.add_space(6.0);

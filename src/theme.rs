@@ -457,6 +457,8 @@ fn paint_btn(
             p.rect_stroke(rect, cr, Stroke::new(1.0, mix(pal.line, pal.panel, 0.35)), StrokeKind::Inside);
         }
     }
+    // Teks tombol tidak boleh meluber keluar tombolnya.
+    let p = &p.with_clip_rect(rect.shrink(2.0));
     let fs = (rect.height() * 0.31).clamp(11.0, 13.5);
     match (icon, label.is_empty()) {
         (Some(ic), true) => draw_icon(p, ic, rect.center(), (rect.height() * 0.44).min(rect.width() * 0.5), fg),

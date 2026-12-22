@@ -3,6 +3,12 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.1.0
+id: Nama aplikasi panjang di Mode Ringkas tidak lagi tumpang tindih.
+id: Dialog "Yang baru" sekarang juga muncul untuk pengguna lama yang pertama kali membuka versi ini.
+en: Long app names in Compact Mode no longer overlap.
+en: The "What's new" dialog now also appears for existing users opening this version for the first time.
+
 ## 1.0.6
 id: Mode Ringkas: remote satu kolom yang ramping, dibuka dari tombol di bilah atas.
 id: Dialog "Yang baru" muncul sekali setelah pembaruan, dan bisa dibuka lagi dari kartu Tentang.
