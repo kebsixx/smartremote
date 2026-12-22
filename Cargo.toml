@@ -1,10 +1,10 @@
 [package]
 name = "smartremote-plus"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2021"
 
 [dependencies]
-eframe = "0.38"
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links", "system_fonts", "wayland", "x11"] }
 tungstenite = { version = "0.30", features = ["native-tls", "url"] }
 native-tls = "0.2"
 serde = { version = "1", features = ["derive"] }
