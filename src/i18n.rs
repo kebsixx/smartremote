@@ -343,6 +343,13 @@ pub fn tr(id: &str) -> &str {
         "TV tersimpan tanpa batas, plus nyalakan lewat Wake-on-LAN" => "Unlimited saved TVs, plus power on via Wake-on-LAN",
         "Empat tema: Grafit, Samudra, Kertas, dan Senja" => "Four themes: Graphite, Ocean, Paper, and Dusk",
 
+        // ---------- mode ringkas & yang baru ----------
+        "Mode Ringkas" => "Compact Mode",
+        "Mode Normal" => "Normal Mode",
+        "Yang baru" => "What's new",
+        "Tutup" => "Close",
+        "Tidak ada catatan perubahan." => "No changelog notes.",
+
         _ => id,
     }
 }

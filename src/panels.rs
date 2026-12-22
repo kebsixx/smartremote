@@ -884,9 +884,15 @@ impl App {
                     } else if self.update_checking {
                         ui.label(RichText::new(tr("Memeriksa pembaruan...")).font(font(11.5)).color(p.muted));
                     } else {
-                        if btn(ui, vec2(120.0, 28.0), "Cek pembaruan", None, Kind::Soft).clicked() {
-                            self.check_update(ctx);
-                        }
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            if btn(ui, vec2(120.0, 28.0), "Cek pembaruan", None, Kind::Soft).clicked() {
+                                self.check_update(ctx);
+                            }
+                            if btn(ui, vec2(96.0, 28.0), "Yang baru", None, Kind::Ghost).clicked() {
+                                self.whats_new_open = true;
+                            }
+                        });
                         if self.update_current {
                             ui.label(RichText::new(trf!("Sudah versi terbaru (v{})." => "You're up to date (v{}).", update::current())).font(font(11.0)).color(p.muted));
                         }

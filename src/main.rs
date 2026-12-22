@@ -22,6 +22,7 @@ fn main() {
     let mut lang_override: Option<usize> = None;
     let mut check_update = false;
     let mut download_update = false;
+    let mut compact = false;
     let mut i = 1;
     while i < args.len() {
         let next = args.get(i + 1).cloned().unwrap_or_default();
@@ -79,6 +80,11 @@ fn main() {
                 i += 1;
                 continue;
             }
+            "--compact" => {
+                compact = true;
+                i += 1;
+                continue;
+            }
             _ => {}
         }
         i += 1;
@@ -104,6 +110,9 @@ fn main() {
         .with_app_id("smartremote-plus")
         .with_inner_size([1100.0, 740.0])
         .with_min_inner_size([960.0, 640.0]);
+    if compact {
+        viewport = viewport.with_inner_size([360.0, 840.0]).with_min_inner_size([320.0, 480.0]);
+    }
     if shot_mode {
         viewport = viewport.with_active(false);
         #[cfg(target_os = "windows")]
@@ -123,7 +132,7 @@ fn main() {
     let res = eframe::run_native(
         "SmartRemote Plus",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, shot.clone(), start_tab, start_sub, theme_override, lang_override)))),
+        Box::new(move |cc| Ok(Box::new(app::App::new(cc, shot.clone(), start_tab, start_sub, theme_override, lang_override, compact)))),
     );
     if let Err(e) = res {
         eprintln!("Gagal menjalankan aplikasi: {e}");

@@ -135,6 +135,9 @@ pub struct App {
     pub(crate) channels_open: bool,
     pub(crate) channel_filter: String,
 
+    pub(crate) compact: bool,
+    pub(crate) whats_new_open: bool,
+
     pub(crate) toast: Option<(String, Instant)>,
     pub(crate) log: Vec<String>,
 
@@ -155,7 +158,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, shot: Option<PathBuf>, start_tab: Tab, start_sub: Sub, theme: Option<usize>, lang: Option<usize>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, shot: Option<PathBuf>, start_tab: Tab, start_sub: Sub, theme: Option<usize>, lang: Option<usize>, compact: bool) -> Self {
         install_fonts(&cc.egui_ctx);
 
         let cfg_path = tv::config_path();
@@ -173,6 +176,11 @@ impl App {
         install_style(&cc.egui_ctx);
 
         let readonly = shot.is_some();
+        let whats_new_open = !readonly
+            && cfg
+                .last_seen_version
+                .as_deref()
+                .is_some_and(|v| update::newer(update::current(), v));
 
         let (cmd_tx, cmd_rx) = mpsc::channel::<Cmd>();
         let (ev_tx, ev_rx) = mpsc::channel::<Event>();
@@ -207,6 +215,8 @@ impl App {
             draft_steps: Vec::new(),
             channels_open: false,
             channel_filter: String::new(),
+            compact,
+            whats_new_open,
             toast: None,
             log: Vec::new(),
             cmd_tx,
@@ -223,6 +233,11 @@ impl App {
         };
         if app.cfg.active >= app.cfg.profiles.len() {
             app.cfg.active = 0;
+        }
+        // Instalasi baru: tandai diam-diam, dialog "Yang baru" hanya muncul setelah pembaruan.
+        if app.cfg.last_seen_version.is_none() {
+            app.cfg.last_seen_version = Some(update::current().to_string());
+            app.save();
         }
         if app.shot.is_some() {
             app.demo_on = true;
@@ -784,6 +799,7 @@ impl App {
 
     fn topbar(&mut self, ui: &mut Ui) {
         let p = *c();
+        let ctx = ui.ctx().clone();
         let w = ui.available_width();
         let (rect, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
         let active_link = self.demo_on || self.status == Status::Connected;
@@ -833,6 +849,9 @@ impl App {
                 self.set_demo(true);
             }
         }
+        if btn(&mut child, vec2(130.0, 34.0), "Mode Ringkas", Some("dpad"), Kind::Soft).clicked() {
+            self.set_compact(&ctx, true);
+        }
     }
 
     pub(crate) fn start_discovery(&mut self) {
@@ -868,6 +887,21 @@ impl App {
 
     pub(crate) fn demo_or_connected(&self) -> bool {
         self.demo_on || self.status == Status::Connected
+    }
+
+    /// Masuk/keluar Mode Ringkas, sekaligus menyesuaikan ukuran jendela.
+    pub(crate) fn set_compact(&mut self, ctx: &egui::Context, on: bool) {
+        self.compact = on;
+        if self.readonly {
+            return;
+        }
+        if on {
+            ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(vec2(320.0, 480.0)));
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(360.0, 840.0)));
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(vec2(960.0, 640.0)));
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1100.0, 740.0)));
+        }
     }
 
     // ---------- overview ----------
@@ -1149,28 +1183,9 @@ impl App {
                         }
                     });
                     ui.add_space(8.0);
-                    let dgap = 8.0;
-                    let dw = (side_w - 3.0 * dgap) / 4.0;
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = dgap;
-                        for (cmd, _label, col) in [
-                            ("Red", "Merah", Color32::from_rgb(0xD9, 0x53, 0x4B)),
-                            ("Green", "Hijau", Color32::from_rgb(0x4C, 0xAE, 0x73)),
-                            ("Yellow", "Kuning", Color32::from_rgb(0xD9, 0xA9, 0x3E)),
-                            ("Blue", "Biru", Color32::from_rgb(0x4C, 0x88, 0xD6)),
-                        ] {
-                            let (rect, resp) = ui.allocate_exact_size(vec2(dw, 30.0), Sense::click());
-                            let painter = ui.painter().clone();
-                            let hov = resp.hovered();
-                            painter.rect_filled(rect, CornerRadius::same(7), if hov { lighten(col, 0.18) } else { mix(col, p.field, 0.22) });
-                            let hi = Rect::from_min_max(rect.min + vec2(1.0, 1.0), pos2(rect.right() - 1.0, rect.top() + 1.5));
-                            painter.rect_filled(hi, CornerRadius::same(1), Color32::from_white_alpha(if hov { 70 } else { 38 }));
-                            painter.rect_stroke(rect, CornerRadius::same(7), Stroke::new(1.0, if hov { lighten(col, 0.35) } else { p.line }), StrokeKind::Inside);
-                            if resp.clicked() {
-                                pressed = Some(cmd.to_string());
-                            }
-                        }
-                    });
+                    if let Some(cmd) = color_keys(ui, 30.0) {
+                        pressed = Some(cmd);
+                    }
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
@@ -1549,6 +1564,192 @@ impl App {
         });
     }
 
+    // ---------- mode ringkas ----------
+
+    fn compact_view(&mut self, ui: &mut Ui, ctx: &egui::Context) {
+        let p = *c();
+        let w = ui.available_width();
+        let mut pressed: Option<String> = None;
+
+        // header: nama TV, status, daya, dan tombol kembali ke mode normal
+        let (hrect, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+        let painter = ui.painter().clone();
+        painter.text(pos2(hrect.left(), hrect.top() + 10.0), Align2::LEFT_CENTER, truncate(&self.device_title(), 24), bold(15.0), p.text);
+        let (col, status) = self.status_line();
+        painter.circle_filled(pos2(hrect.left() + 4.0, hrect.top() + 28.0), 3.4, col);
+        painter.text(pos2(hrect.left() + 13.0, hrect.top() + 28.0), Align2::LEFT_CENTER, truncate(&status, 44), font(10.5), p.muted);
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(hrect)
+                .layout(Layout::right_to_left(egui::Align::Center)),
+        );
+        if btn(&mut child, vec2(34.0, 34.0), "", Some("exit"), Kind::Soft)
+            .on_hover_text(tr("Mode Normal"))
+            .clicked()
+        {
+            self.set_compact(ctx, false);
+        }
+        if btn(&mut child, vec2(34.0, 34.0), "", Some("power"), Kind::Key)
+            .on_hover_text(tr("Matikan"))
+            .clicked()
+        {
+            pressed = Some("PowerOff".to_string());
+        }
+
+        ui.add_space(8.0);
+        card(ui, |ui| {
+            let w = ui.available_width();
+            let (rect, _) = ui.allocate_exact_size(vec2(w, 24.0), Sense::hover());
+            ui.painter().text(pos2(rect.left(), rect.center().y), Align2::LEFT_CENTER, tr("Volume"), bold(14.0), p.text);
+            let vtxt = if self.muted { tr("Bisu").to_string() } else { format!("{}", self.volume) };
+            ui.painter().text(pos2(rect.right(), rect.center().y), Align2::RIGHT_CENTER, vtxt, display(20.0), if self.muted { p.danger } else { p.text });
+            ui.add_space(2.0);
+            let gap = 6.0;
+            let side = 34.0;
+            let slider_w = (w - side * 3.0 - gap * 3.0).max(60.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                if btn(ui, vec2(side, side), "", Some("minus"), Kind::Key).clicked() {
+                    pressed = Some("VolDown".to_string());
+                }
+                let val = self.volume.max(0) as f32;
+                if let Some(v) = slider(ui, slider_w, val, true) {
+                    let v = v.round() as i32;
+                    if v != self.volume || self.muted {
+                        if self.demo_on {
+                            self.do_cmd(Cmd::SetVolume(v));
+                        } else {
+                            self.volume = v;
+                            self.muted = false;
+                            let _ = self.cmd_tx.send(Cmd::SetVolume(v));
+                        }
+                    }
+                }
+                if btn(ui, vec2(side, side), "", Some("plus"), Kind::Key).clicked() {
+                    pressed = Some("VolUp".to_string());
+                }
+                let muted = self.muted;
+                if btn(ui, vec2(side, side), "", Some(if muted { "mute" } else { "volume" }), if muted { Kind::Key } else { Kind::Soft }).clicked() {
+                    pressed = Some("Mute".to_string());
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+        card(ui, |ui| {
+            let w = ui.available_width();
+            let (rect, _) = ui.allocate_exact_size(vec2(w, 24.0), Sense::hover());
+            ui.painter().text(pos2(rect.left(), rect.center().y), Align2::LEFT_CENTER, tr("Saluran"), bold(14.0), p.text);
+            let now = if self.channel_num.is_empty() { tr("Belum ada data").to_string() } else { format!("CH {:0>2}", truncate(&self.channel_num, 3)) };
+            ui.painter().text(pos2(rect.right(), rect.center().y), Align2::RIGHT_CENTER, now, font(11.5), p.dim);
+            ui.add_space(2.0);
+            let gap = 8.0;
+            let bw = (w - 2.0 * gap) / 3.0;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                if btn(ui, vec2(bw, 34.0), "CH -", Some("chev_down"), Kind::Key).clicked() {
+                    pressed = Some("ChDown".to_string());
+                }
+                if btn(ui, vec2(bw, 34.0), "Daftar", Some("list"), Kind::Key).clicked() {
+                    self.channel_filter.clear();
+                    self.channels_open = true;
+                    if !self.demo_on && self.channels.is_empty() {
+                        self.do_cmd(Cmd::RequestChannels);
+                    }
+                }
+                if btn(ui, vec2(bw, 34.0), "CH +", Some("chev_up"), Kind::Key).clicked() {
+                    pressed = Some("ChUp".to_string());
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+        card(ui, |ui| {
+            let w = ui.available_width();
+            let size = (w - 8.0).min(200.0);
+            let (r, _) = ui.allocate_exact_size(vec2(w, size), Sense::hover());
+            let d = Rect::from_center_size(r.center(), vec2(size, size));
+            if let Some(name) = dpad(ui, d, "main", true) {
+                pressed = Some(if name == "Ok" { "Enter".to_string() } else { name.to_string() });
+            }
+            ui.add_space(8.0);
+            let gap = 8.0;
+            let bw = (w - 2.0 * gap) / 3.0;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                if btn(ui, vec2(bw, 36.0), "Kembali", Some("back"), Kind::Key).clicked() {
+                    pressed = Some("Back".to_string());
+                }
+                if btn(ui, vec2(bw, 36.0), "Home", Some("home"), Kind::Key).clicked() {
+                    pressed = Some("Home".to_string());
+                }
+                if btn(ui, vec2(bw, 36.0), "Pengaturan", Some("sliders"), Kind::Key).clicked() {
+                    self.do_cmd(Cmd::LaunchApp { id: "com.palm.app.settings".to_string() });
+                    self.toast_msg("Membuka pengaturan TV");
+                }
+            });
+            ui.add_space(8.0);
+            let mw = (w - 3.0 * 6.0) / 4.0;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let (pcmd, picon, plabel) = if self.playing { ("Pause", "pause", "Jeda") } else { ("Play", "play", "Play") };
+                for (cmd, icon, label) in [
+                    ("Rew", "rew", "Mundur"),
+                    (pcmd, picon, plabel),
+                    ("Stop", "stop", "Stop"),
+                    ("Ff", "ff", "Maju"),
+                ] {
+                    if btn(ui, vec2(mw, 34.0), tr(label), Some(icon), Kind::Key).clicked() {
+                        if cmd == "Play" || cmd == "Pause" {
+                            self.playing = !self.playing;
+                        }
+                        pressed = Some(cmd.to_string());
+                    }
+                }
+            });
+            ui.add_space(8.0);
+            if let Some(cmd) = color_keys(ui, 26.0) {
+                pressed = Some(cmd);
+            }
+        });
+
+        if !self.apps.is_empty() {
+            ui.add_space(8.0);
+            card(ui, |ui| {
+                let w = ui.available_width();
+                let fav_ids: Vec<String> = self.cfg.favorites.iter().map(|f| f.id.clone()).collect();
+                let mut list: Vec<TvApp> = self.apps.clone();
+                list.sort_by_key(|a| if fav_ids.contains(&a.id) { 0 } else { 1 });
+                let gap = 8.0;
+                let bw = (w - gap) / 2.0;
+                let mut launch: Option<TvApp> = None;
+                for row in list.chunks(2).take(2) {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        for app in row {
+                            if btn(ui, vec2(bw, 38.0), &app.title, None, Kind::Key).clicked() {
+                                launch = Some(app.clone());
+                            }
+                        }
+                    });
+                }
+                ui.add_space(8.0);
+                if btn(ui, vec2(w, 34.0), "Semua aplikasi", Some("apps"), Kind::Soft).clicked() {
+                    self.set_compact(ctx, false);
+                    self.tab = Tab::Apps;
+                }
+                if let Some(app) = launch {
+                    self.do_cmd(Cmd::LaunchApp { id: app.id.clone() });
+                    self.toast_msg(trf!("Membuka {}..." => "Opening {}...", app.title));
+                }
+            });
+        }
+
+        if let Some(cmd) = pressed {
+            self.press(&cmd);
+        }
+    }
+
     // ---------- overlays ----------
 
     fn toast_overlay(&mut self, ctx: &egui::Context) {
@@ -1579,19 +1780,100 @@ impl App {
         ctx.request_repaint_after(Duration::from_millis(100));
     }
 
+    fn whats_new_window(&mut self, ctx: &egui::Context) {
+        if !self.whats_new_open {
+            return;
+        }
+        let p = *c();
+        let entries = update::changelog(crate::i18n::is_en());
+        let seen = self.cfg.last_seen_version.clone();
+        let ww = if self.compact { 320.0 } else { 400.0 };
+        let mut close_req = false;
+        egui::Window::new("Yang baru")
+            .title_bar(false)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+            .default_width(ww)
+            .min_width(ww)
+            .max_width(ww)
+            .frame(
+                Frame::new()
+                    .fill(p.panel)
+                    .corner_radius(CornerRadius::same(12))
+                    .inner_margin(Margin::same(16))
+                    .stroke(Stroke::new(1.0, p.line_strong))
+                    .shadow(panel_shadow()),
+            )
+            .show(ctx, |ui| {
+                let w = ui.available_width();
+                let (hr, _) = ui.allocate_exact_size(vec2(w, 28.0), Sense::hover());
+                let hp = ui.painter().clone();
+                hp.text(
+                    pos2(hr.left(), hr.center().y),
+                    Align2::LEFT_CENTER,
+                    trf!("Yang baru di v{}" => "What's new in v{}", update::current()),
+                    display(19.0),
+                    p.text,
+                );
+                let cr = Rect::from_min_size(pos2(hr.right() - 28.0, hr.center().y - 14.0), vec2(28.0, 28.0));
+                let cresp = ui.interact(cr, Id::new("wn_close"), Sense::click());
+                if cresp.hovered() {
+                    hp.rect_filled(cr, CornerRadius::same(6), p.hover);
+                }
+                draw_icon(&hp, "x", cr.center(), 14.0, if cresp.hovered() { p.text } else { p.muted });
+                if cresp.clicked() {
+                    close_req = true;
+                }
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical()
+                    .max_height(if self.compact { 300.0 } else { 380.0 })
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        let mut any = false;
+                        for (v, items) in &entries {
+                            if let Some(seen) = &seen {
+                                if !update::newer(v, seen) {
+                                    continue;
+                                }
+                            }
+                            any = true;
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(format!("v{v}")).font(bold(13.0)).color(p.accent));
+                            for it in items {
+                                ui.label(RichText::new(format!("•  {it}")).font(font(12.0)).color(p.muted));
+                            }
+                        }
+                        if !any {
+                            ui.label(RichText::new(tr("Tidak ada catatan perubahan.")).font(font(12.0)).color(p.muted));
+                        }
+                    });
+                ui.add_space(10.0);
+                if btn(ui, vec2(ui.available_width(), 34.0), "Tutup", None, Kind::Soft).clicked() {
+                    close_req = true;
+                }
+            });
+        if close_req {
+            self.whats_new_open = false;
+            self.cfg.last_seen_version = Some(update::current().to_string());
+            self.save();
+        }
+    }
+
     fn channels_window(&mut self, ctx: &egui::Context) {
         let p = *c();
         let channels = self.channels.clone();
         let mut picked: Option<TvChannel> = None;
         let mut close_req = false;
+        let ww = if self.compact { 320.0 } else { 388.0 };
         egui::Window::new("Daftar Channel")
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
-            .default_width(388.0)
-            .min_width(388.0)
-            .max_width(388.0)
+            .default_width(ww)
+            .min_width(ww)
+            .max_width(ww)
             .frame(
                 Frame::new()
                     .fill(p.panel)
@@ -1735,6 +2017,26 @@ impl eframe::App for App {
         self.poll_update();
         let p = *c();
 
+        if self.compact {
+            egui::CentralPanel::default()
+                .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 10, bottom: 8 }))
+                .show(root, |ui| {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                            self.compact_view(ui, &ctx);
+                        });
+                });
+            if self.channels_open {
+                self.channels_window(&ctx);
+            }
+            self.whats_new_window(&ctx);
+            self.toast_overlay(&ctx);
+            self.screenshot_step(&ctx);
+            return;
+        }
+
         egui::Panel::left("nav")
             .exact_size(204.0)
             .show_separator_line(false)
@@ -1779,9 +2081,39 @@ impl eframe::App for App {
         if self.channels_open {
             self.channels_window(&ctx);
         }
+        self.whats_new_window(&ctx);
         self.toast_overlay(&ctx);
         self.screenshot_step(&ctx);
     }
+}
+
+/// Empat tombol warna remote. Mengembalikan perintah yang ditekan.
+fn color_keys(ui: &mut Ui, height: f32) -> Option<String> {
+    let p = *c();
+    let gap = 8.0;
+    let w = (ui.available_width() - 3.0 * gap) / 4.0;
+    let mut pressed = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        for (cmd, col) in [
+            ("Red", Color32::from_rgb(0xD9, 0x53, 0x4B)),
+            ("Green", Color32::from_rgb(0x4C, 0xAE, 0x73)),
+            ("Yellow", Color32::from_rgb(0xD9, 0xA9, 0x3E)),
+            ("Blue", Color32::from_rgb(0x4C, 0x88, 0xD6)),
+        ] {
+            let (rect, resp) = ui.allocate_exact_size(vec2(w, height), Sense::click());
+            let painter = ui.painter().clone();
+            let hov = resp.hovered();
+            painter.rect_filled(rect, CornerRadius::same(7), if hov { lighten(col, 0.18) } else { mix(col, p.field, 0.22) });
+            let hi = Rect::from_min_max(rect.min + vec2(1.0, 1.0), pos2(rect.right() - 1.0, rect.top() + 1.5));
+            painter.rect_filled(hi, CornerRadius::same(1), Color32::from_white_alpha(if hov { 70 } else { 38 }));
+            painter.rect_stroke(rect, CornerRadius::same(7), Stroke::new(1.0, if hov { lighten(col, 0.35) } else { p.line }), StrokeKind::Inside);
+            if resp.clicked() {
+                pressed = Some(cmd.to_string());
+            }
+        }
+    });
+    pressed
 }
 
 pub(crate) fn monogram(title: &str) -> String {

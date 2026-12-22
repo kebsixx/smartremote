@@ -5,6 +5,24 @@ use std::path::{Path, PathBuf};
 const HOST: &str = "api.github.com";
 const PATH: &str = "/repos/kebsixx/smartremote/releases/latest";
 const ASSET: &str = "SmartRemotePlus-Portable.exe";
+const CHANGELOG: &str = include_str!("../CHANGELOG.md");
+
+/// Entri changelog (versi, poin) terbaru dulu, dalam bahasa yang dipilih.
+pub fn changelog(en: bool) -> Vec<(String, Vec<String>)> {
+    let prefix = if en { "en: " } else { "id: " };
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    for line in CHANGELOG.lines() {
+        let line = line.trim();
+        if let Some(v) = line.strip_prefix("## ") {
+            out.push((v.trim().to_string(), Vec::new()));
+        } else if let Some(text) = line.strip_prefix(prefix) {
+            if let Some((_, items)) = out.last_mut() {
+                items.push(text.to_string());
+            }
+        }
+    }
+    out
+}
 
 /// Hasil pekerjaan latar yang dikirim ke UI.
 pub enum Msg {
@@ -174,6 +192,16 @@ pub fn newer(a: &str, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changelog_parses() {
+        let id = changelog(false);
+        let en = changelog(true);
+        assert!(id.len() >= 3);
+        assert_eq!(id[0].0, en[0].0);
+        assert!(!id[0].1.is_empty());
+        assert!(!en[0].1.is_empty());
+    }
 
     #[test]
     fn version_compare() {

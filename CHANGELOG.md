@@ -1,0 +1,18 @@
+# Changelog
+
+Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
+Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
+
+## 1.0.6
+id: Mode Ringkas: remote satu kolom yang ramping, dibuka dari tombol di bilah atas.
+id: Dialog "Yang baru" muncul sekali setelah pembaruan, dan bisa dibuka lagi dari kartu Tentang.
+en: Compact Mode: a slim single-column remote, opened from the button in the top bar.
+en: A "What's new" dialog appears once after an update, and can be reopened from the About card.
+
+## 1.0.5
+id: Renderer lebih ringan: memori turun dari sekitar 280 MB ke sekitar 47 MB, ukuran aplikasi dari 16 MB ke 9 MB.
+en: Lighter renderer: memory drops from about 280 MB to about 47 MB, app size from 16 MB to 9 MB.
+
+## 1.0.4
+id: Nama tema ikut bahasa antarmuka: Graphite, Ocean, Paper, Dusk dalam bahasa Inggris.
+en: Theme names follow the interface language: Graphite, Ocean, Paper, Dusk in English.

@@ -65,6 +65,8 @@ pub struct Config {
     pub theme: usize,
     #[serde(default = "default_lang")]
     pub lang: usize,
+    #[serde(default)]
+    pub last_seen_version: Option<String>,
 }
 
 fn default_lang() -> usize {
@@ -80,6 +82,7 @@ impl Default for Config {
             favorites: Vec::new(),
             theme: 0,
             lang: default_lang(),
+            last_seen_version: None,
         }
     }
 }
