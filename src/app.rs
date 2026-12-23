@@ -1233,7 +1233,7 @@ impl App {
         });
         ui.add_space(8.0);
         ui.label(
-            RichText::new(tr("Klik panah pada lingkaran, atau pakai tombol panah, Enter, dan Backspace di keyboard."))
+            RichText::new(tr("Klik panah, atau pakai tombol panah, Enter, dan Backspace di keyboard."))
                 .font(font(11.5))
                 .color(p.dim),
         );

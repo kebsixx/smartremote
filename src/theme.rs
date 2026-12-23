@@ -800,7 +800,8 @@ pub fn paint_chip(p: &Painter, rect: Rect, resp: &Response, label: &str, color: 
     );
 }
 
-/// Circular directional pad. Returns a button name when clicked.
+/// Directional pad with four rounded keys around a round OK button.
+/// Returns a button name when clicked.
 pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static str> {
     let pal = c();
     let resp = ui.interact(rect, Id::new(("dpad", id)), Sense::click());
@@ -808,53 +809,38 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
     let r = rect.width() / 2.0;
     let p = ui.painter().clone();
 
-    // Outer housing with a soft drop shadow and a machined groove.
-    p.circle_filled(c + vec2(0.0, 4.0), r, mix(pal.field, Color32::BLACK, 0.4));
-    p.circle_filled(c, r - 1.0, mix(pal.field, pal.panel, 0.35));
-    p.circle_stroke(c, r - 1.5, Stroke::new(1.5, pal.line_strong));
-    p.circle_stroke(c, r * 0.80, Stroke::new(1.0, mix(pal.line, pal.field, 0.35)));
-
-    let hover_zone = if enabled {
-        resp.hover_pos().filter(|_| resp.hovered()).and_then(|pos| {
-            let v = pos - c;
-            let d = v.length();
-            if d < r * 0.37 {
-                Some("Ok")
-            } else if d <= r {
-                Some(zone_name(v))
-            } else {
-                None
+    let o = r * 0.64;
+    let k = r * 0.30;
+    let ok_r = r * 0.30;
+    let keys: [(&'static str, Vec2); 4] = [
+        ("Up", vec2(0.0, -o)),
+        ("Down", vec2(0.0, o)),
+        ("Left", vec2(-o, 0.0)),
+        ("Right", vec2(o, 0.0)),
+    ];
+    let zone_at = |pos: Pos2| -> Option<&'static str> {
+        if Rect::from_center_size(c, vec2(ok_r * 2.0, ok_r * 2.0)).contains(pos) {
+            return Some("Ok");
+        }
+        for (name, off) in keys {
+            if Rect::from_center_size(c + off, vec2(k * 2.0, k * 2.0)).contains(pos) {
+                return Some(name);
             }
-        })
+        }
+        None
+    };
+    let hover_zone = if enabled {
+        resp.hover_pos().filter(|_| resp.hovered()).and_then(zone_at)
     } else {
         None
     };
 
-    if let Some(z) = hover_zone {
-        if z != "Ok" {
-            let ang = match z {
-                "Up" => -std::f32::consts::FRAC_PI_2,
-                "Right" => 0.0,
-                "Down" => std::f32::consts::FRAC_PI_2,
-                _ => std::f32::consts::PI,
-            };
-            let a0 = ang - 0.44;
-            let a1 = ang + 0.44;
-            let mut pts = Vec::new();
-            for i in 0..=9 {
-                let a = a0 + (a1 - a0) * i as f32 / 9.0;
-                pts.push(c + vec2(a.cos(), a.sin()) * (r - 5.0));
-            }
-            for i in (0..=9).rev() {
-                let a = a0 + (a1 - a0) * i as f32 / 9.0;
-                pts.push(c + vec2(a.cos(), a.sin()) * (r * 0.42));
-            }
-            p.add(Shape::convex_polygon(pts, mix(pal.hover, pal.accent, 0.16), Stroke::NONE));
-        }
-    }
-
-    let q = r * 0.18;
-    let arrow = |name: &str, off: Vec2, tri: [(f32, f32); 3]| {
+    let cr = CornerRadius::same((k * 0.45) as u8);
+    let a = k * 0.24;
+    let b = k * 0.25;
+    let w = k * 0.18;
+    for (name, off) in keys {
+        let kr = Rect::from_center_size(c + off, vec2(k * 2.0, k * 2.0)).intersect(rect);
         let active = hover_zone == Some(name);
         let col = if !enabled {
             mix(pal.dim, pal.field, 0.35)
@@ -863,27 +849,40 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
         } else {
             pal.muted
         };
-        let cc = c + off;
-        let v: Vec<Pos2> = tri.iter().map(|(x, y)| cc + vec2(*x, *y)).collect();
-        // Panah chevron dengan ujung bulat, bukan segitiga tajam.
-        let w = q * 0.3;
-        p.add(Shape::line(vec![v[1], v[0], v[2]], Stroke::new(w, col)));
+        let bg = if !enabled {
+            mix(pal.panel, pal.field, 0.45)
+        } else if active {
+            mix(pal.field, pal.accent, 0.18)
+        } else {
+            pal.field
+        };
+        let border = if active { pal.accent } else { pal.line };
+        p.rect_filled(kr.translate(vec2(0.0, 2.0)), cr, mix(pal.panel, Color32::BLACK, 0.25));
+        p.rect_filled(kr, cr, bg);
+        p.rect_stroke(kr, cr, Stroke::new(1.0, border), StrokeKind::Inside);
+
+        let pts: [(f32, f32); 3] = match name {
+            "Up" => [(-a, b), (0.0, -b), (a, b)],
+            "Down" => [(-a, -b), (0.0, b), (a, -b)],
+            "Left" => [(b, a), (-b, 0.0), (b, -a)],
+            _ => [(-b, -a), (b, 0.0), (-b, a)],
+        };
+        let mut v: Vec<Pos2> = Vec::with_capacity(3);
+        for (x, y) in pts {
+            v.push(kr.center() + vec2(x, y));
+        }
+        p.add(Shape::line(v.clone(), Stroke::new(w, col)));
         for q in &v {
             p.circle_filled(*q, w / 2.0, col);
         }
-    };
-    let o = r * 0.65;
-    arrow("Up", vec2(0.0, -o), [(0.0, -q * 0.85), (q, q * 0.65), (-q, q * 0.65)]);
-    arrow("Down", vec2(0.0, o), [(0.0, q * 0.85), (q, -q * 0.65), (-q, -q * 0.65)]);
-    arrow("Left", vec2(-o, 0.0), [(-q * 0.85, 0.0), (q * 0.65, -q), (q * 0.65, q)]);
-    arrow("Right", vec2(o, 0.0), [(q * 0.85, 0.0), (-q * 0.65, -q), (-q * 0.65, q)]);
+    }
 
-    let ok_r = r * 0.33;
     let ok_hover = hover_zone == Some("Ok");
     let ok_down = ok_hover && resp.is_pointer_button_down_on();
+    let ok_rect = Rect::from_center_size(c, vec2(ok_r * 2.0, ok_r * 2.0));
+    let ok_cr = CornerRadius::same((ok_r * 0.72) as u8);
     if enabled {
-        p.circle_filled(c + vec2(0.0, 2.0), ok_r + 2.0, mix(pal.field, Color32::BLACK, 0.35));
-        p.circle_stroke(c, ok_r + 3.0, Stroke::new(1.0, pal.line_strong));
+        p.rect_filled(ok_rect.translate(vec2(0.0, 2.0)), ok_cr, mix(pal.panel, Color32::BLACK, 0.25));
     }
     let ok_bg = if !enabled {
         pal.hover
@@ -894,8 +893,8 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
     } else {
         pal.accent
     };
-    p.circle_filled(c, ok_r, ok_bg);
-    p.circle_stroke(c, ok_r, Stroke::new(1.0, if enabled { lighten(ok_bg, 0.16) } else { pal.line }));
+    p.rect_filled(ok_rect, ok_cr, ok_bg);
+    p.rect_stroke(ok_rect, ok_cr, Stroke::new(1.0, if enabled { lighten(ok_bg, 0.16) } else { pal.line }), StrokeKind::Inside);
     p.text(
         c,
         Align2::CENTER_CENTER,
@@ -905,29 +904,11 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
     );
 
     if enabled && resp.clicked() {
-        let pos = resp.interact_pointer_pos().unwrap_or(c);
-        let v = pos - c;
-        let d = v.length();
-        if d <= r * 0.37 {
-            return Some("Ok");
-        } else if d <= r {
-            return Some(zone_name(v));
+        if let Some(pos) = resp.interact_pointer_pos() {
+            return zone_at(pos);
         }
     }
     None
-}
-
-fn zone_name(v: Vec2) -> &'static str {
-    let ang = v.y.atan2(v.x);
-    if ang > -std::f32::consts::FRAC_PI_4 && ang <= std::f32::consts::FRAC_PI_4 {
-        "Right"
-    } else if ang > std::f32::consts::FRAC_PI_4 && ang <= 3.0 * std::f32::consts::FRAC_PI_4 {
-        "Down"
-    } else if ang > -3.0 * std::f32::consts::FRAC_PI_4 && ang <= -std::f32::consts::FRAC_PI_4 {
-        "Up"
-    } else {
-        "Left"
-    }
 }
 
 /// Colour for an app's monogram tile, derived from its id so it stays stable.

@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.5
+id: D-pad kini berbentuk empat tombol panah terpisah di sekitar tombol OK, seperti referensi desain.
+en: The D-pad is now four separate arrow keys around the OK button, like the design reference.
+
 ## 1.2.4
 id: Panah D-pad dibuat lebih tipis seperti referensi desain, tetap dengan ujung bulat.
 en: D-pad arrows are thinner to match the design reference, still with round ends.

@@ -75,7 +75,7 @@ pub fn tr(id: &str) -> &str {
         "Navigasi" => "Navigation",
         "Pointer" => "Pointer",
         "Keyboard" => "Keyboard",
-        "Klik panah pada lingkaran, atau pakai tombol panah, Enter, dan Backspace di keyboard." => "Click the arrows on the ring, or use the arrow keys, Enter and Backspace on your keyboard.",
+        "Klik panah, atau pakai tombol panah, Enter, dan Backspace di keyboard." => "Click the arrows, or use the arrow keys, Enter and Backspace on your keyboard.",
         "Geser jari atau tetikus di sini untuk menggerakkan kursor di TV" => "Drag your finger or mouse here to move the cursor on the TV",
         "Ketuk = pilih  ·  Klik kanan = kembali  ·  Gulir = scroll" => "Tap = select  ·  Right click = back  ·  Scroll = scroll",
         "Cocok untuk peramban dan aplikasi yang memakai kursor di layar TV." => "Works well for browsers and apps that use a cursor on the TV.",
