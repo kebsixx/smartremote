@@ -866,7 +866,7 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
         let cc = c + off;
         let v: Vec<Pos2> = tri.iter().map(|(x, y)| cc + vec2(*x, *y)).collect();
         // Panah chevron dengan ujung bulat, bukan segitiga tajam.
-        let w = q * 0.5;
+        let w = q * 0.3;
         p.add(Shape::line(vec![v[1], v[0], v[2]], Stroke::new(w, col)));
         for q in &v {
             p.circle_filled(*q, w / 2.0, col);

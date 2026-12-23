@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.4
+id: Panah D-pad dibuat lebih tipis seperti referensi desain, tetap dengan ujung bulat.
+en: D-pad arrows are thinner to match the design reference, still with round ends.
+
 ## 1.2.3
 id: Panah D-pad jadi chevron dengan ujung bulat penuh, tidak lagi terlihat tumpul.
 en: D-pad arrows are now chevrons with fully round ends instead of blunt triangles.
