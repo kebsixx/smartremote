@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.2
+id: Semua tema: ikon dan panah D-pad kini bersudut bulat agar menyatu dengan tombol yang membulat.
+en: All themes: icons and D-pad arrows now have rounded corners to match the rounded buttons.
+
 ## 1.2.1
 id: Tema Pastel: ikon dan panah D-pad kini bersudut bulat agar menyatu dengan tema.
 en: Pastel theme: icons and D-pad arrows now have rounded corners to match the theme.

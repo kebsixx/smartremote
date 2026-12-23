@@ -565,11 +565,9 @@ fn poly(p: &Painter, c: Pos2, s: f32, pts: &[(f32, f32)], color: Color32) {
 }
 fn pline(p: &Painter, c: Pos2, s: f32, pts: &[(f32, f32)], w: f32, color: Color32) {
     let v: Vec<Pos2> = pts.iter().map(|(x, y)| pt(c, s, *x, *y)).collect();
-    // Pastel: sudut ikon dibulatkan dengan titik di tiap sambungan.
-    if is_pastel() {
-        for q in &v {
-            p.circle_filled(*q, w / 2.0, color);
-        }
+    // Sudut ikon dibulatkan dengan titik di tiap sambungan.
+    for q in &v {
+        p.circle_filled(*q, w / 2.0, color);
     }
     p.add(Shape::line(v, Stroke::new(w, color)));
 }
@@ -893,12 +891,8 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
         };
         let cc = c + off;
         let v: Vec<Pos2> = tri.iter().map(|(x, y)| cc + vec2(*x, *y)).collect();
-        // Pastel: panah bersudut bulat, bukan segitiga tajam.
-        if is_pastel() {
-            rounded_poly(&p, &v, q * 0.3, col);
-        } else {
-            p.add(Shape::convex_polygon(v, col, Stroke::NONE));
-        }
+        // Panah bersudut bulat agar menyatu dengan tombol yang juga membulat.
+        rounded_poly(&p, &v, q * 0.3, col);
     };
     let o = r * 0.65;
     arrow("Up", vec2(0.0, -o), [(0.0, -q * 0.85), (q, q * 0.65), (-q, q * 0.65)]);
