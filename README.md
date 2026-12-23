@@ -16,7 +16,7 @@ A native Windows remote control for LG webOS TVs, built with Rust and egui. Bili
 - **Compact Mode**: a slim single-column remote for a small window, toggled from the top bar
 - **In-app updates**: checks GitHub Releases, then downloads and installs the new build in place
 - **What's new**: changelog dialog after an update, and from the About card
-- **Four themes**: Graphite, Ocean, Paper, Dusk (Grafit, Samudra, Kertas, Senja in Indonesian)
+- **Five themes**: Graphite, Ocean, Paper, Dusk, Pastel (Grafit, Samudra, Kertas, Senja, Pastel in Indonesian)
 - **Demo mode**: try everything without a TV, using sample data
 
 | Settings | TV info |

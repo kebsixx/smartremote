@@ -153,7 +153,7 @@ pub fn tr(id: &str) -> &str {
         // ---------- pengaturan ----------
         "Tema, mode tanpa TV, dan pintasan keyboard." => "Theme, demo mode, and keyboard shortcuts.",
         "Tema" => "Theme",
-        "Empat tema lengkap; warna teks dan tombol ikut menyesuaikan." => "Four complete themes; text and button colors adapt.",
+        "Lima tema lengkap; warna teks dan tombol ikut menyesuaikan." => "Five complete themes; text and button colors adapt.",
         "Dipakai" => "In use",
         "Pintasan keyboard" => "Keyboard shortcuts",
         "Berfungsi di tab Ringkasan, sub-tab Navigasi, saat tidak mengetik." => "Works on the Overview tab, Navigation sub-tab, when not typing.",
@@ -326,6 +326,7 @@ pub fn tr(id: &str) -> &str {
         "Biru tinta dengan aksen langit." => "Ink blue with a sky accent.",
         "Kertas hangat untuk ruangan remang." => "Warm paper for a dim room.",
         "Ungu senja dengan aksen mawar." => "Dusk plum with a rose accent.",
+        "Krem lembut dengan aksen pastel." => "Soft cream with pastel accents.",
 
         // ---------- pintasan & daftar fitur ----------
         "Panah atas, bawah, kiri, kanan" => "Arrow up, down, left, right",
@@ -341,7 +342,7 @@ pub fn tr(id: &str) -> &str {
         "Pointer untuk menggerakkan kursor dan menggulir" => "Pointer to move the cursor and scroll",
         "Makro: banyak tombol dijalankan berurutan" => "Macros: many buttons run in sequence",
         "TV tersimpan tanpa batas, plus nyalakan lewat Wake-on-LAN" => "Unlimited saved TVs, plus power on via Wake-on-LAN",
-        "Empat tema: Grafit, Samudra, Kertas, dan Senja" => "Four themes: Graphite, Ocean, Paper, and Dusk",
+        "Lima tema: Grafit, Samudra, Kertas, Senja, dan Pastel" => "Five themes: Graphite, Ocean, Paper, Dusk, and Pastel",
 
         // ---------- mode ringkas & yang baru ----------
         "Mode Ringkas" => "Compact Mode",

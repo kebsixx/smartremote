@@ -711,17 +711,20 @@ impl App {
                         ui.label(RichText::new(tr("Tema")).font(bold(14.0)).color(p.text));
                         plus_badge(ui);
                     });
-                    ui.label(RichText::new(tr("Empat tema lengkap; warna teks dan tombol ikut menyesuaikan.")).font(font(11.5)).color(p.muted));
+                    ui.label(RichText::new(tr("Lima tema lengkap; warna teks dan tombol ikut menyesuaikan.")).font(font(11.5)).color(p.muted));
                     ui.add_space(12.0);
                     let gap_t = 10.0;
                     let w = ui.available_width();
                     let tw = (w - gap_t) / 2.0;
                     let mut pick: Option<usize> = None;
-                    for row in 0..2 {
+                    for row in 0..3 {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = gap_t;
                             for col in 0..2 {
                                 let i = row * 2 + col;
+                                if i >= THEME_INFO.len() {
+                                    break;
+                                }
                                 let (name, desc) = THEME_INFO[i];
                                 let (name, desc) = (tr(name), tr(desc));
                                 let pal = pal_at(i);
@@ -771,7 +774,7 @@ impl App {
                                 }
                             }
                         });
-                        if row == 0 {
+                        if row < 2 {
                             ui.add_space(gap_t);
                         }
                     }
@@ -920,7 +923,7 @@ impl App {
                         "Pointer untuk menggerakkan kursor dan menggulir",
                         "Makro: banyak tombol dijalankan berurutan",
                         "TV tersimpan tanpa batas, plus nyalakan lewat Wake-on-LAN",
-                        "Empat tema: Grafit, Samudra, Kertas, dan Senja",
+                        "Lima tema: Grafit, Samudra, Kertas, Senja, dan Pastel",
                     ];
                     for (i, line) in lines.iter().enumerate() {
                         let line = tr(line);

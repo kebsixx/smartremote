@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.0
+id: Tema kelima "Pastel": latar krem lembut dengan aksen pastel, kartu dan tombol lebih membulat.
+en: Fifth theme "Pastel": soft cream background with pastel accents, rounder cards and pill buttons.
+
 ## 1.1.0
 id: Nama aplikasi panjang di Mode Ringkas tidak lagi tumpang tindih.
 id: Dialog "Yang baru" sekarang juga muncul untuk pengguna lama yang pertama kali membuka versi ini.

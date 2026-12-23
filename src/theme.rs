@@ -38,8 +38,8 @@ const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
 
-// Four complete palettes. Each one is tuned so text, keys and accents keep their contrast.
-static PALS: LazyLock<[Pal; 4]> = LazyLock::new(|| {
+// Five complete palettes. Each one is tuned so text, keys and accents keep their contrast.
+static PALS: LazyLock<[Pal; 5]> = LazyLock::new(|| {
     [
         // Grafit: warm graphite, signal amber like a standby lamp
         Pal {
@@ -133,14 +133,38 @@ static PALS: LazyLock<[Pal; 4]> = LazyLock::new(|| {
             gold_bg: rgb(0x33281C),
             gold_line: rgb(0x5C4830),
         },
+        // Pastel: warm cream page with soft pastel accents, black pill for primary actions
+        Pal {
+            bg: rgb(0xF7F3EF),
+            sidebar: rgb(0xF1ECE6),
+            panel: rgb(0xFFFDFB),
+            field: rgb(0xF3EEE8),
+            hover: rgb(0xEAE3DA),
+            line: rgb(0xE2DAD0),
+            line_strong: rgb(0xC4B9AC),
+            text: rgb(0x1D1B1A),
+            muted: rgb(0x4E4740),
+            dim: rgb(0x6E655C),
+            accent: rgb(0xD8A61F),
+            accent_hover: rgb(0xE4B437),
+            on_accent: rgb(0x1D1B1A),
+            accent_soft: rgb(0xFFE59A),
+            green: rgb(0x2E7D62),
+            amber: rgb(0xA8730C),
+            danger: rgb(0xC2453A),
+            gold: rgb(0x8A6A10),
+            gold_bg: rgb(0xFFF1C4),
+            gold_line: rgb(0xEBD68F),
+        },
     ]
 });
 
-pub const THEME_INFO: [(&str, &str); 4] = [
+pub const THEME_INFO: [(&str, &str); 5] = [
     ("Grafit", "Abu hangat dengan aksen amber."),
     ("Samudra", "Biru tinta dengan aksen langit."),
     ("Kertas", "Kertas hangat untuk ruangan remang."),
     ("Senja", "Ungu senja dengan aksen mawar."),
+    ("Pastel", "Krem lembut dengan aksen pastel."),
 ];
 
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
@@ -153,6 +177,10 @@ pub fn theme_index() -> usize {
 }
 pub fn c() -> &'static Pal {
     &PALS[theme_index()]
+}
+/// Tema Pastel: bentuk lebih membulat daripada tema gelap.
+pub fn is_pastel() -> bool {
+    theme_index() == 4
 }
 pub fn pal_at(i: usize) -> Pal {
     PALS[i.min(THEME_INFO.len() - 1)]
@@ -223,7 +251,7 @@ pub fn install_fonts(ctx: &egui::Context) {
 
 pub fn install_style(ctx: &egui::Context) {
     let p = c();
-    let mut visuals = if theme_index() == 2 {
+    let mut visuals = if matches!(theme_index(), 2 | 4) {
         egui::Visuals::light()
     } else {
         egui::Visuals::dark()
@@ -295,7 +323,7 @@ pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let p = c();
     egui::Frame::new()
         .fill(p.panel)
-        .corner_radius(CornerRadius::same(10))
+        .corner_radius(CornerRadius::same(if is_pastel() { 14 } else { 10 }))
         .stroke(Stroke::new(1.0, p.line))
         .shadow(panel_shadow())
         .inner_margin(egui::Margin::symmetric(14, 12))
@@ -440,11 +468,11 @@ fn paint_btn(
     } else {
         fg
     };
-    let cr = CornerRadius::same(7);
+    let cr = if is_pastel() { CornerRadius::same((rect.height() / 2.0) as u8) } else { CornerRadius::same(7) };
     if bg != Color32::TRANSPARENT {
         p.rect_filled(rect, cr, bg);
     }
-    if kind == Kind::Accent && enabled && !down {
+    if kind == Kind::Accent && enabled && !down && !is_pastel() {
         // A soft top highlight makes the accent key read as a physical button.
         let hi = Rect::from_min_max(rect.min + vec2(1.0, 1.0), pos2(rect.right() - 1.0, rect.top() + 1.5));
         p.rect_filled(hi, CornerRadius::same(1), Color32::from_white_alpha(40));
