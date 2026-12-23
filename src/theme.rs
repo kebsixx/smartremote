@@ -572,32 +572,6 @@ fn pline(p: &Painter, c: Pos2, s: f32, pts: &[(f32, f32)], w: f32, color: Color3
     p.add(Shape::line(v, Stroke::new(w, color)));
 }
 
-/// Poligon cembung dengan sudut membulat.
-fn rounded_poly(p: &Painter, pts: &[Pos2], r: f32, col: Color32) {
-    let n = pts.len();
-    let mut out: Vec<Pos2> = Vec::new();
-    for i in 0..n {
-        let prev = pts[(i + n - 1) % n];
-        let cur = pts[i];
-        let next = pts[(i + 1) % n];
-        let v0 = prev - cur;
-        let v1 = next - cur;
-        let r = r.min(v0.length() / 2.0).min(v1.length() / 2.0);
-        let a0 = v0.angle();
-        let mut d = v1.angle() - a0;
-        while d > std::f32::consts::PI {
-            d -= std::f32::consts::TAU;
-        }
-        while d < -std::f32::consts::PI {
-            d += std::f32::consts::TAU;
-        }
-        for k in 0..=6 {
-            let a = a0 + d * k as f32 / 6.0;
-            out.push(cur + vec2(a.cos(), a.sin()) * r);
-        }
-    }
-    p.add(Shape::convex_polygon(out, col, Stroke::NONE));
-}
 pub fn arc(p: &Painter, c: Pos2, r: f32, a0: f32, a1: f32, w: f32, color: Color32) {
     let n = ((a1 - a0).abs() * 9.0).max(6.0) as usize;
     let pts: Vec<Pos2> = (0..=n)
@@ -891,8 +865,12 @@ pub fn dpad(ui: &mut Ui, rect: Rect, id: &str, enabled: bool) -> Option<&'static
         };
         let cc = c + off;
         let v: Vec<Pos2> = tri.iter().map(|(x, y)| cc + vec2(*x, *y)).collect();
-        // Panah bersudut bulat agar menyatu dengan tombol yang juga membulat.
-        rounded_poly(&p, &v, q * 0.3, col);
+        // Panah chevron dengan ujung bulat, bukan segitiga tajam.
+        let w = q * 0.5;
+        p.add(Shape::line(vec![v[1], v[0], v[2]], Stroke::new(w, col)));
+        for q in &v {
+            p.circle_filled(*q, w / 2.0, col);
+        }
     };
     let o = r * 0.65;
     arrow("Up", vec2(0.0, -o), [(0.0, -q * 0.85), (q, q * 0.65), (-q, q * 0.65)]);

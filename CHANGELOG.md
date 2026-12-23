@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.3
+id: Panah D-pad jadi chevron dengan ujung bulat penuh, tidak lagi terlihat tumpul.
+en: D-pad arrows are now chevrons with fully round ends instead of blunt triangles.
+
 ## 1.2.2
 id: Semua tema: ikon dan panah D-pad kini bersudut bulat agar menyatu dengan tombol yang membulat.
 en: All themes: icons and D-pad arrows now have rounded corners to match the rounded buttons.
