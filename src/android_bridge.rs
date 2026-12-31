@@ -77,10 +77,12 @@ mod imp {
                 Ok(v) => out = Some(Ok(v)),
                 Err(e) => {
                     // Baca pesan exception Java (mis. SecurityException) supaya
-                    // pengguna melihat penyebabnya, lalu bersihkan agar JNI aman.
+                    // pengguna melihat penyebabnya. Exception harus dibersihkan
+                    // dulu sebelum memanggil method Java lagi.
                     let mut detail = e.to_string();
                     if let Some(ex) = env.exception_occurred() {
-                        if let Ok(v) = call(env, &ex, "getMessage", "()Ljava/lang/String;", &[]) {
+                        env.exception_clear();
+                        if let Ok(v) = call(env, &ex, "toString", "()Ljava/lang/String;", &[]) {
                             if let Ok(obj) = v.l() {
                                 if !obj.is_null() {
                                     let js = unsafe {
@@ -90,7 +92,6 @@ mod imp {
                                 }
                             }
                         }
-                        env.exception_clear();
                     }
                     out = Some(Err(detail));
                 }
@@ -293,6 +294,29 @@ mod imp {
             Ok(())
         }
 
+        // Android 8+: tanpa izin "Install unknown apps" startActivity ke
+        // package installer ditolak. Buka halaman izin aplikasi ini dulu.
+        let need_permission = with_jvm(|env, activity| {
+            let pm = call(env, activity, "getPackageManager", "()Landroid/content/pm/PackageManager;", &[])?.l()?;
+            if call(env, &pm, "canRequestPackageInstalls", "()Z", &[])?.z()? {
+                return Ok(false);
+            }
+            let pkg = call(env, activity, "getPackageName", "()Ljava/lang/String;", &[])?.l()?;
+            let pkg_s = unsafe { JString::from_raw(env, pkg.into_raw()) };
+            let uri_cls = env.find_class(&JNIString::new("android/net/Uri"))?;
+            let pkg_uri = JString::new(env, &format!("package:{pkg_s}"))?;
+            let uri = call_static(env, &uri_cls, "parse", "(Ljava/lang/String;)Landroid/net/Uri;", &[JValue::Object(&pkg_uri)])?.l()?;
+            let intent_cls = env.find_class(&JNIString::new("android/content/Intent"))?;
+            let action = JString::new(env, "android.settings.MANAGE_UNKNOWN_APP_SOURCES")?;
+            let ctor = RuntimeMethodSignature::from_str("(Ljava/lang/String;Landroid/net/Uri;)V")?;
+            let intent = env.new_object(&intent_cls, ctor.method_signature(), &[JValue::Object(&action), JValue::Object(&uri)])?;
+            call(env, activity, "startActivity", "(Landroid/content/Intent;)V", &[JValue::Object(&intent)])?;
+            Ok(true)
+        })?;
+        if need_permission {
+            return Err("Aktifkan izin Install unknown apps lalu tekan Install lagi".to_string());
+        }
+
         with_jvm(|env, activity| {
             let resolver = call(env, activity, "getContentResolver", "()Landroid/content/ContentResolver;", &[])?.l()?;
             let downloads_cls = env.find_class(&JNIString::new("android/provider/MediaStore$Downloads"))?;
@@ -303,7 +327,8 @@ mod imp {
             let values_cls = env.find_class(&JNIString::new("android/content/ContentValues"))?;
             let ctor = RuntimeMethodSignature::from_str("()V")?;
             let values = env.new_object(&values_cls, ctor.method_signature(), &[])?;
-            put(env, &values, "display_name", "SmartRemotePlus-android.apk")?;
+            // Kolom MediaStore adalah `_display_name` (MediaColumns.DISPLAY_NAME).
+            put(env, &values, "_display_name", "SmartRemotePlus-android.apk")?;
             put(env, &values, "mime_type", "application/vnd.android.package-archive")?;
             put(env, &values, "relative_path", "Download")?;
             let uri = call(
@@ -419,7 +444,7 @@ pub fn open_url(url: &str) {
 
 #[cfg(target_os = "android")]
 pub fn install_apk(path: &std::path::Path) -> Result<(), String> {
-    imp::install_apk(path)
+    imp::install_apk(path).map_err(|e| crate::i18n::tr(&e).to_string())
 }
 
 #[cfg(not(target_os = "android"))]

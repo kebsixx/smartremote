@@ -253,6 +253,7 @@ pub fn tr(id: &str) -> &str {
         "HP ini tidak menyediakan IR blaster yang bisa dipakai aplikasi." => "This phone does not provide an IR blaster that apps can use.",
         "Terkirim" => "Sent",
         "Gagal mengirim IR" => "Failed to send IR",
+        "Aktifkan izin Install unknown apps lalu tekan Install lagi" => "Allow \"Install unknown apps\" for this app, then tap Install again",
 
         // ---------- pembaruan ----------
         "Cek pembaruan" => "Check for updates",

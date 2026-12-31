@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.11
+id: Perbaikan pasang pembaruan dari dalam aplikasi: izin REQUEST_INSTALL_PACKAGES ditambahkan, aplikasi membuka halaman izin "Install unknown apps" bila belum aktif, penulisan APK ke folder Download diperbaiki (`_display_name`), dan pesan error Java kini menampilkan penyebab aslinya.
+en: Fixed in-app update installation: added REQUEST_INSTALL_PACKAGES, the app opens the "Install unknown apps" permission page when needed, fixed APK copy to Downloads (`_display_name`), and Java error messages now show the real cause.
+
 ## 1.2.10
 id: Tampilan Android dirapikan: konten mengikuti inset asli status bar, poni, dan gesture bar; bilah navigasi bawah tidak lagi tertimpa; tombol remote bawah hanya muncul di tab Ringkasan dan kini ikon saja; kartu lebih bersih; dialog "Yang baru" tidak lagi kosong saat dibuka manual.
 en: Android UI polish: content follows real status-bar, cutout, and gesture-bar insets; bottom navigation is no longer overlapped; the remote thumb bar appears only on Overview and is icon-only; cleaner cards; the What's new dialog is no longer empty when opened manually.
