@@ -122,12 +122,64 @@ mod imp {
         })
     }
 
+    /// Probe menyeluruh sekali jalan: feature flag PackageManager,
+    /// keberadaan ConsumerIrManager, hasIrSupport, dan carrier frequencies.
+    /// `true` bila salah satu dari feature/hasIrSupport mendukung — sebagian
+    /// OEM (Xiaomi) melaporkan hasIrSupport=false walau transmit bisa jalan.
+    pub fn probe() -> (bool, String) {
+        let r = with_jvm(|env, activity| {
+            let mut parts: Vec<String> = Vec::new();
+            let mut feature = false;
+            match call(env, activity, "getPackageManager", "()Landroid/content/pm/PackageManager;", &[]) {
+                Ok(pmval) => match pmval.l() {
+                    Ok(pm) => match JString::new(env, "android.hardware.consumerir") {
+                        Ok(feat) => match call(env, &pm, "hasSystemFeature", "(Ljava/lang/String;)Z", &[JValue::Object(&feat)]) {
+                            Ok(v) => match v.z() {
+                                Ok(z) => {
+                                    feature = z;
+                                    parts.push(format!("feature={z}"));
+                                }
+                                Err(e) => parts.push(format!("feature=ERR {e}")),
+                            },
+                            Err(e) => parts.push(format!("feature=ERR {e}")),
+                        },
+                        Err(e) => parts.push(format!("feature=ERR {e}")),
+                    },
+                    Err(e) => parts.push(format!("pm=ERR {e}")),
+                },
+                Err(e) => parts.push(format!("pm=ERR {e}")),
+            }
+            let mut ir = false;
+            match service(env, activity, "consumer_ir") {
+                Ok(mgr) => {
+                    if mgr.is_null() {
+                        parts.push("mgr=null".to_string());
+                    } else {
+                        match call(env, &mgr, "hasIrSupport", "()Z", &[]) {
+                            Ok(v) => match v.z() {
+                                Ok(z) => {
+                                    ir = z;
+                                    parts.push(format!("hasIrSupport={z}"));
+                                }
+                                Err(e) => parts.push(format!("hasIrSupport=ERR {e}")),
+                            },
+                            Err(e) => parts.push(format!("hasIrSupport=ERR {e}")),
+                        }
+                        match call(env, &mgr, "getCarrierFrequencies", "()[I", &[]) {
+                            Ok(_) => parts.push("carriers=ok".to_string()),
+                            Err(e) => parts.push(format!("carriers=ERR {e}")),
+                        }
+                    }
+                }
+                Err(e) => parts.push(format!("mgr=ERR {e}")),
+            }
+            Ok((feature || ir, parts.join(" ")))
+        });
+        r.unwrap_or_else(|e| (false, format!("jni=ERR {e}")))
+    }
+
     pub fn supported() -> bool {
-        with_jvm(|env, activity| {
-            let mgr = service(env, activity, "consumer_ir")?;
-            call(env, &mgr, "hasIrSupport", "()Z", &[])?.z()
-        })
-        .unwrap_or(false)
+        probe().0
     }
 
     pub fn transmit(freq_hz: i32, pattern: &[i32]) -> Result<(), String> {
@@ -192,6 +244,11 @@ pub fn ir_supported() -> bool {
 }
 
 #[cfg(target_os = "android")]
+pub fn ir_probe() -> (bool, String) {
+    imp::probe()
+}
+
+#[cfg(target_os = "android")]
 pub fn ir_transmit(freq_hz: i32, pattern: &[i32]) -> Result<(), String> {
     imp::transmit(freq_hz, pattern)
 }
@@ -204,6 +261,11 @@ pub fn open_url(url: &str) {
 #[cfg(not(target_os = "android"))]
 pub fn ir_supported() -> bool {
     false
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn ir_probe() -> (bool, String) {
+    (false, "not android".to_string())
 }
 
 #[cfg(not(target_os = "android"))]

@@ -157,7 +157,9 @@ impl App {
     pub(crate) fn ir_panel(&mut self, ui: &mut Ui) {
         let p = *c();
         if self.ir_has.is_none() {
-            self.ir_has = Some(android_bridge::ir_supported());
+            let (ok, diag) = android_bridge::ir_probe();
+            self.ir_has = Some(ok);
+            self.ir_diag = Some(diag);
         }
         ui.label(
             eframe::egui::RichText::new(tr("Infrared — LG"))
@@ -181,6 +183,14 @@ impl App {
                 .font(font(12.5))
                 .color(p.danger),
             );
+            if let Some(diag) = &self.ir_diag {
+                ui.add_space(4.0);
+                ui.label(
+                    eframe::egui::RichText::new(diag.clone())
+                        .font(font(11.0))
+                        .color(p.dim),
+                );
+            }
             return;
         }
 

@@ -199,13 +199,16 @@ impl App {
 
         let gap = 16.0;
         let full = ui.available_width();
-        let left_w = ((full - gap) * 0.40).max(300.0);
-        let right_w = (full - gap - left_w).max(300.0);
+        // Layar sempit (Android): kolom ditumpuk vertikal, bukan disampingkan.
+        let stacked = full < 640.0;
+        let left_w = if stacked { full } else { ((full - gap) * 0.40).max(300.0) };
+        let right_w = if stacked { full } else { (full - gap - left_w).max(300.0) };
+        let layout = if stacked { Layout::top_down(egui::Align::Min) } else { Layout::left_to_right(egui::Align::Min) };
 
         let mut to_run: Option<(String, Vec<MacroStep>)> = None;
         let mut to_delete: Option<usize> = None;
 
-        ui.horizontal_top(|ui| {
+        ui.allocate_ui_with_layout(vec2(full, 0.0), layout, |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(left_w);
@@ -221,7 +224,7 @@ impl App {
                             ui.add_space(10.0);
                             ui.label(RichText::new(tr("Belum ada makro")).font(display(20.0)).color(p.text));
                             ui.add_space(2.0);
-                            ui.label(RichText::new(tr("Susun makro pertama Anda di sebelah kanan.")).font(font(12.0)).color(p.muted));
+                            ui.label(RichText::new(tr("Susun makro pertama Anda di editor di bawah ini.")).font(font(12.0)).color(p.muted));
                             ui.label(RichText::new(tr("Contoh: Home, buka Film, Vol +.")).font(font(12.0)).color(p.muted));
                         });
                         ui.add_space(26.0);
@@ -254,7 +257,7 @@ impl App {
                     ui.add_space(8.0);
                 }
             });
-            ui.add_space(gap);
+            ui.add_space(if stacked { 12.0 } else { gap });
             ui.allocate_ui_with_layout(vec2(right_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(right_w);
                 card(ui, |ui| {
@@ -397,10 +400,12 @@ impl App {
 
         let gap = 16.0;
         let full = ui.available_width();
-        let left_w = ((full - gap) * 0.52).max(330.0);
-        let right_w = (full - gap - left_w).max(300.0);
+        let stacked = full < 640.0;
+        let left_w = if stacked { full } else { ((full - gap) * 0.52).max(330.0) };
+        let right_w = if stacked { full } else { (full - gap - left_w).max(300.0) };
+        let layout = if stacked { Layout::top_down(egui::Align::Min) } else { Layout::left_to_right(egui::Align::Min) };
 
-        ui.horizontal_top(|ui| {
+        ui.allocate_ui_with_layout(vec2(full, 0.0), layout, |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(left_w);
@@ -557,7 +562,7 @@ impl App {
                     }
                 });
             });
-            ui.add_space(gap);
+            ui.add_space(if stacked { 12.0 } else { gap });
             ui.allocate_ui_with_layout(vec2(right_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(right_w);
                 // ----- saved TVs -----
@@ -705,10 +710,12 @@ impl App {
         ui.add_space(4.0);
         let gap = 14.0;
         let full = ui.available_width();
-        let left_w = ((full - gap) * 0.52).max(330.0);
-        let right_w = (full - gap - left_w).max(300.0);
+        let stacked = full < 640.0;
+        let left_w = if stacked { full } else { ((full - gap) * 0.52).max(330.0) };
+        let right_w = if stacked { full } else { (full - gap - left_w).max(300.0) };
+        let layout = if stacked { Layout::top_down(egui::Align::Min) } else { Layout::left_to_right(egui::Align::Min) };
 
-        ui.horizontal_top(|ui| {
+        ui.allocate_ui_with_layout(vec2(full, 0.0), layout, |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(left_w);
@@ -822,7 +829,7 @@ impl App {
                     }
                 });
             });
-            ui.add_space(gap);
+            ui.add_space(if stacked { 12.0 } else { gap });
             ui.allocate_ui_with_layout(vec2(right_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(right_w);
                 card(ui, |ui| {

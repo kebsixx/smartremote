@@ -114,7 +114,7 @@ pub fn tr(id: &str) -> &str {
         // ---------- makro ----------
         "Gabungkan beberapa tombol menjadi satu urutan, lalu jalankan dengan sekali tekan." => "Combine several buttons into one sequence and run it with a single press.",
         "Belum ada makro" => "No macros yet",
-        "Susun makro pertama Anda di sebelah kanan." => "Build your first macro on the right.",
+        "Susun makro pertama Anda di editor di bawah ini." => "Build your first macro in the editor below.",
         "Contoh: Home, buka Film, Vol +." => "Example: Home, open Movies, Vol +.",
         "Buat makro baru" => "Create a new macro",
         "Beri nama, lalu ketuk tombol untuk menyusun urutannya." => "Name it, then tap buttons to build the sequence.",

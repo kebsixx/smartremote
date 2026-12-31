@@ -159,6 +159,7 @@ pub struct App {
 
     pub(crate) show_ir: bool,
     pub(crate) ir_has: Option<bool>,
+    pub(crate) ir_diag: Option<String>,
     pub(crate) ir_note: Option<String>,
 }
 
@@ -238,6 +239,7 @@ impl App {
             update_error: None,
             show_ir: false,
             ir_has: None,
+            ir_diag: None,
             ir_note: None,
         };
         if app.cfg.active >= app.cfg.profiles.len() {
