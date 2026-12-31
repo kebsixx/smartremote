@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.7
+id: Android kini punya ikon aplikasi sendiri (adaptif, dari artwork yang sama dengan versi Windows) — tidak lagi memakai ikon robot bawaan.
+en: Android now has its own app icon (adaptive, from the same artwork as the Windows build) instead of the default Android robot.
+
 ## 1.2.6
 id: Versi Android perdana: remote WiFi lengkap untuk LG webOS plus mode Infrared memakai pemancar IR HP (tombol thumb bar, navigasi bawah ala Material).
 en: First Android release: full WiFi remote for LG webOS plus an Infrared mode using the phone's IR blaster (thumb bar, Material-style bottom navigation).

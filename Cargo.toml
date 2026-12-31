@@ -1,12 +1,13 @@
 [package]
 name = "smartremote-plus"
-version = "1.2.6"
+version = "1.2.7"
 edition = "2021"
 
 [package.metadata.android]
 package = "com.smartremote.plus"
 apk_name = "SmartRemotePlus-android"
 strip = "strip"
+resources = "android/res"
 uses_feature = [{ name = "android.hardware.consumerir", required = false }]
 uses_permission = [
     { name = "android.permission.INTERNET" },
@@ -18,6 +19,7 @@ uses_permission = [
 
 [package.metadata.android.application]
 label = "SmartRemote Plus"
+icon = "@mipmap/ic_launcher"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
