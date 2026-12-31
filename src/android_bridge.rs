@@ -16,9 +16,9 @@ pub fn files_dir() -> Option<std::path::PathBuf> {
 
 #[cfg(target_os = "android")]
 mod imp {
-    use jni::objects::{JClass, JIntArray, JObject, JString, JValueOwned};
+    use jni::objects::{JByteArray, JClass, JIntArray, JObject, JString, JValueOwned};
     use jni::refs::Global;
-    use jni::signature::RuntimeMethodSignature;
+    use jni::signature::{FieldSignature, RuntimeFieldSignature, RuntimeMethodSignature};
     use jni::strings::JNIString;
     use jni::{Env, JavaVM, JValue};
     use std::str::FromStr;
@@ -230,6 +230,75 @@ mod imp {
         })
     }
 
+    /// Salin APK hasil unduhan ke Downloads via MediaStore, lalu buka
+    /// installer sistem dari dalam aplikasi (bukan browser).
+    pub fn install_apk(path: &std::path::Path) -> Result<(), String> {
+        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+
+        fn put(env: &mut Env<'_>, values: &JObject<'_>, key: &str, value: &str) -> JResult<()> {
+            let k = JString::new(env, key)?;
+            let v = JString::new(env, value)?;
+            call(env, values, "put", "(Ljava/lang/String;Ljava/lang/String;)V", &[
+                JValue::Object(&k),
+                JValue::Object(&v),
+            ])?;
+            Ok(())
+        }
+
+        with_jvm(|env, activity| {
+            let resolver = call(env, activity, "getContentResolver", "()Landroid/content/ContentResolver;", &[])?.l()?;
+            let downloads_cls = env.find_class(&JNIString::new("android/provider/MediaStore$Downloads"))?;
+            let field_sig = RuntimeFieldSignature::from_str("Landroid/net/Uri;")?;
+            let collection = env
+                .get_static_field(&downloads_cls, &JNIString::new("EXTERNAL_CONTENT_URI"), FieldSignature::from(&field_sig))?
+                .l()?;
+            let values_cls = env.find_class(&JNIString::new("android/content/ContentValues"))?;
+            let ctor = RuntimeMethodSignature::from_str("()V")?;
+            let values = env.new_object(&values_cls, ctor.method_signature(), &[])?;
+            put(env, &values, "display_name", "SmartRemotePlus-android.apk")?;
+            put(env, &values, "mime_type", "application/vnd.android.package-archive")?;
+            put(env, &values, "relative_path", "Download")?;
+            let uri = call(
+                env,
+                &resolver,
+                "insert",
+                "(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;",
+                &[JValue::Object(&collection), JValue::Object(&values)],
+            )?
+            .l()?;
+            if uri.is_null() {
+                return Err(jni::errors::Error::NullPtr("Downloads insert returned null"));
+            }
+            let out = call(env, &resolver, "openOutputStream", "(Landroid/net/Uri;)Ljava/io/OutputStream;", &[JValue::Object(&uri)])?.l()?;
+            for chunk in bytes.chunks(65_536) {
+                let arr = JByteArray::new(env, chunk.len())?;
+                // jbyte == i8; potongan APK adalah byte mentah.
+                let signed: &[i8] = unsafe { std::slice::from_raw_parts(chunk.as_ptr() as *const i8, chunk.len()) };
+                arr.set_region(env, 0, signed)?;
+                call(env, &out, "write", "([B)V", &[JValue::Object(&arr)])?;
+            }
+            call(env, &out, "close", "()V", &[])?;
+
+            let intent_cls = env.find_class(&JNIString::new("android/content/Intent"))?;
+            let action = JString::new(env, "android.intent.action.VIEW")?;
+            let ctor = RuntimeMethodSignature::from_str("(Ljava/lang/String;)V")?;
+            let intent = env.new_object(&intent_cls, ctor.method_signature(), &[JValue::Object(&action)])?;
+            let mime = JString::new(env, "application/vnd.android.package-archive")?;
+            let intent = call(
+                env,
+                &intent,
+                "setDataAndType",
+                "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
+                &[JValue::Object(&uri), JValue::Object(&mime)],
+            )?
+            .l()?;
+            // FLAG_GRANT_READ_URI_PERMISSION agar installer sistem boleh membaca URI ini.
+            call(env, &intent, "addFlags", "(I)Landroid/content/Intent;", &[JValue::Int(1)])?;
+            call(env, activity, "startActivity", "(Landroid/content/Intent;)V", &[JValue::Object(&intent)])?;
+            Ok(())
+        })
+    }
+
     pub fn open_url(url: &str) {
         let _ = with_jvm(|env, activity| {
             let uri_name = JNIString::new("android/net/Uri");
@@ -290,6 +359,11 @@ pub fn open_url(url: &str) {
     imp::open_url(url);
 }
 
+#[cfg(target_os = "android")]
+pub fn install_apk(path: &std::path::Path) -> Result<(), String> {
+    imp::install_apk(path)
+}
+
 #[cfg(not(target_os = "android"))]
 pub fn ir_supported() -> bool {
     false
@@ -307,3 +381,8 @@ pub fn ir_transmit(_freq_hz: i32, _pattern: &[i32]) -> Result<(), String> {
 
 #[cfg(not(target_os = "android"))]
 pub fn open_url(_url: &str) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn install_apk(_path: &std::path::Path) -> Result<(), String> {
+    Err("install APK hanya di Android".to_string())
+}

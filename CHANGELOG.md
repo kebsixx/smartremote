@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.8
+id: Pembaruan dari dalam aplikasi Android kini mengunduh APK sendiri lalu membuka installer sistem — tidak lagi lewat browser. Ikon adaptif diperbaiki agar tidak kepotong masker launcher.
+en: Android in-app updates now download the APK inside the app and open the system installer — no more browser detour. Adaptive icon fixed so launcher masks no longer crop it.
+
 ## 1.2.7
 id: Android kini punya ikon aplikasi sendiri (adaptif, dari artwork yang sama dengan versi Windows) — tidak lagi memakai ikon robot bawaan.
 en: Android now has its own app icon (adaptive, from the same artwork as the Windows build) instead of the default Android robot.

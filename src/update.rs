@@ -62,15 +62,8 @@ fn latest_tag() -> Result<String, String> {
         .ok_or_else(|| "tag_name tidak ada".to_string())
 }
 
-/// Unduh build portable terbaru ke folder sementara.
+/// Unduh build terbaru (exe di desktop, APK di Android) ke folder sementara.
 pub fn download_now() -> Result<PathBuf, String> {
-    #[cfg(target_os = "android")]
-    {
-        // shortcut: Android belum bisa install diam-diam; alur update-nya
-        // buka halaman rilis lalu install APK timpa dari sana. Upgrade ke
-        // PackageInstaller session kalau app mulai didistribusikan publik.
-        return Ok(PathBuf::from(RELEASE_URL));
-    }
     let v = latest_release()?;
     let url = v["assets"]
         .as_array()
@@ -80,6 +73,19 @@ pub fn download_now() -> Result<PathBuf, String> {
         .and_then(|a| a["browser_download_url"].as_str())
         .ok_or("aset update tidak ditemukan")?;
     let bytes = https_get_follow(url, "application/octet-stream")?;
+    if cfg!(target_os = "android") {
+        if !bytes.starts_with(b"PK\x03\x04") {
+            return Err("berkas unduhan bukan APK".to_string());
+        }
+        let dir = crate::tv::config_path()
+            .parent()
+            .map(|p| p.join("update"))
+            .unwrap_or_else(|| std::env::temp_dir().join("SmartRemotePlus-update"));
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let dest = dir.join("SmartRemotePlus-android.apk");
+        std::fs::write(&dest, bytes).map_err(|e| e.to_string())?;
+        return Ok(dest);
+    }
     if !bytes.starts_with(b"MZ") {
         return Err("berkas unduhan bukan exe".to_string());
     }
@@ -92,12 +98,12 @@ pub fn download_now() -> Result<PathBuf, String> {
 
 /// Tukar exe yang sedang berjalan dengan versi baru, lalu buka ulang.
 /// Windows tidak mengizinkan menimpa exe yang berjalan, tetapi mengizinkannya di-rename.
+/// Android: salin APK ke Downloads via MediaStore lalu buka installer sistem
+/// (satu tap Install dari sistem tetap wajib — Android melarang install diam-diam).
 pub fn install_and_restart(new_exe: &Path) -> Result<(), String> {
     #[cfg(target_os = "android")]
     {
-        let _ = new_exe;
-        crate::android_bridge::open_url(RELEASE_URL);
-        return Ok(());
+        return crate::android_bridge::install_apk(new_exe);
     }
     let current = std::env::current_exe().map_err(|e| e.to_string())?;
     let old = current.with_extension("old.exe");

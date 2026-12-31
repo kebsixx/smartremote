@@ -85,9 +85,10 @@ cargo apk build --lib --target aarch64-linux-android
 Package id `com.smartremote.plus`, permissions in `[package.metadata.android]`
 (Cargo.toml). Updates: signing key must stay the same, then the new APK simply
 installs over the old one with data preserved; the in-app updater on Android
-opens the GitHub Releases page to fetch the APK.
+downloads the APK from GitHub Releases and opens the system installer with it
+via MediaStore (one system confirmation tap remains, per Android rules).
 
-- `src/android_bridge.rs`: JNI bridge (IR transmit, files dir, multicast lock, browser intent)
+- `src/android_bridge.rs`: JNI bridge (IR transmit/probe, files dir, multicast lock, in-app APK install, browser intent)
 - `src/ir.rs`: Infrared panel + LG NEC code table
 - `src/tls.rs`: shared TLS (native-tls desktop, rustls on Android)
 
