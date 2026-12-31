@@ -160,7 +160,8 @@ pub struct App {
     pub(crate) show_ir: bool,
     pub(crate) ir_has: Option<bool>,
     pub(crate) ir_diag: Option<String>,
-    pub(crate) ir_note: Option<String>,
+    /// (berhasil, pesan) dari pengiriman IR terakhir.
+    pub(crate) ir_note: Option<(bool, String)>,
 }
 
 impl App {
@@ -1574,6 +1575,8 @@ impl App {
     // ---------- mode ringkas ----------
 
     fn compact_view(&mut self, ui: &mut Ui, ctx: &egui::Context) {
+        #[cfg(target_os = "android")]
+        let _ = ctx;
         let p = *c();
         let w = ui.available_width();
         let mut pressed: Option<String> = None;
@@ -1590,6 +1593,8 @@ impl App {
                 .max_rect(hrect)
                 .layout(Layout::right_to_left(egui::Align::Center)),
         );
+        // Di HP tidak ada layout desktop lebar; tombol keluar mode ringkas disembunyikan.
+        #[cfg(not(target_os = "android"))]
         if btn(&mut child, vec2(34.0, 34.0), "", Some("exit"), Kind::Soft)
             .on_hover_text(tr("Mode Normal"))
             .clicked()
@@ -1759,6 +1764,8 @@ impl App {
                 }
                 ui.add_space(8.0);
                 if btn(ui, vec2(w, 34.0), "Semua aplikasi", Some("apps"), Kind::Soft).clicked() {
+                    // Android tetap satu kolom; desktop membuka layout lebar.
+                    #[cfg(not(target_os = "android"))]
                     self.set_compact(ctx, false);
                     self.tab = Tab::Apps;
                 }
@@ -2161,6 +2168,8 @@ impl eframe::App for App {
 /// Empat tombol warna remote. Mengembalikan perintah yang ditekan.
 fn color_keys(ui: &mut Ui, height: f32) -> Option<String> {
     let p = *c();
+    // Target sentuh Android minimum 48dp; visual tetap proporsional.
+    let height = if cfg!(target_os = "android") { height.max(48.0) } else { height };
     let gap = 8.0;
     let w = (ui.available_width() - 3.0 * gap) / 4.0;
     let mut pressed = None;

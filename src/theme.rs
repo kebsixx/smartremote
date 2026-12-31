@@ -550,7 +550,9 @@ pub fn switch(ui: &mut Ui, on: &mut bool, id: Id) -> Response {
 /// Horizontal fader. Returns a new value while dragged or clicked.
 pub fn slider(ui: &mut Ui, width: f32, value: f32, enabled: bool) -> Option<f32> {
     let pal = c();
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 26.0), if enabled { Sense::click_and_drag() } else { Sense::hover() });
+    // Tinggi area sentuh 48dp di Android; trek tetap di tengah.
+    let h = if cfg!(target_os = "android") { 48.0 } else { 26.0 };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, h), if enabled { Sense::click_and_drag() } else { Sense::hover() });
     let p = ui.painter();
     let track = Rect::from_min_max(pos2(rect.left(), rect.center().y - 2.0), pos2(rect.right(), rect.center().y + 2.0));
     let frac = (value / 100.0).clamp(0.0, 1.0);

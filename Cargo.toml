@@ -13,6 +13,7 @@ uses_permission = [
     { name = "android.permission.ACCESS_NETWORK_STATE" },
     { name = "android.permission.ACCESS_WIFI_STATE" },
     { name = "android.permission.CHANGE_WIFI_MULTICAST_STATE" },
+    { name = "android.permission.TRANSMIT_IR" },
 ]
 
 [package.metadata.android.application]

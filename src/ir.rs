@@ -145,8 +145,8 @@ impl App {
         let Some(code) = lg_code(name) else { return };
         // shortcut: tap berulang buat volume/channel, belum ada long-press repeat.
         self.ir_note = Some(match android_bridge::ir_transmit(38000, &nec_pattern(code)) {
-            Ok(()) => format!("{}: {name}", tr("Terkirim")),
-            Err(e) => format!("{}: {e}", tr("Gagal mengirim IR")),
+            Ok(()) => (true, format!("{}: {name}", tr("Terkirim"))),
+            Err(e) => (false, format!("{}: {e}", tr("Gagal mengirim IR"))),
         });
     }
 
@@ -174,6 +174,17 @@ impl App {
             .color(p.muted),
         );
         ui.add_space(6.0);
+
+        // Umpan balik tepat di bawah judul supaya kelihatan saat tombol atas ditekan.
+        if let Some((ok, note)) = &self.ir_note {
+            let color = if *ok { p.green } else { p.danger };
+            ui.label(
+                eframe::egui::RichText::new(note.clone())
+                    .font(font(12.0))
+                    .color(color),
+            );
+            ui.add_space(4.0);
+        }
 
         if self.ir_has != Some(true) {
             ui.label(
@@ -318,14 +329,21 @@ impl App {
                 }
             });
         });
+    }
+}
 
-        if let Some(note) = &self.ir_note {
-            ui.add_space(8.0);
-            ui.label(
-                eframe::egui::RichText::new(note.clone())
-                    .font(font(12.0))
-                    .color(p.muted),
-            );
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nec_pattern_matches_lg_timing() {
+        let p = nec_pattern(0x20DF10EF);
+        assert_eq!(p.len(), 67);
+        assert_eq!(&p[..2], &[9000, 4500]);
+        // 0x20DF10EF = 0010... → bit31=0 (space 560), bit30=0, bit29=1 (space 1690)
+        assert_eq!(&p[2..6], &[560, 560, 560, 560]);
+        assert_eq!(&p[6..8], &[560, 1690]);
+        assert_eq!(*p.last().unwrap(), 560);
     }
 }

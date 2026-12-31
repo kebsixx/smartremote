@@ -67,20 +67,37 @@ mod imp {
     ) -> Result<T, String> {
         let app = APP.get().ok_or("app Android belum siap")?;
         let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr() as _) };
-        let mut out: Option<JResult<T>> = None;
+        let mut out: Option<Result<T, String>> = None;
         vm.attach_current_thread(|env| -> JResult<()> {
             let activity =
                 unsafe { JObject::from_raw(env, app.activity_as_ptr() as jni::sys::jobject) };
-            let r = f(env, &activity);
-            if r.is_err() {
-                let _ = env.exception_clear();
+            match f(env, &activity) {
+                Ok(v) => out = Some(Ok(v)),
+                Err(e) => {
+                    // Baca pesan exception Java (mis. SecurityException) supaya
+                    // pengguna melihat penyebabnya, lalu bersihkan agar JNI aman.
+                    let mut detail = e.to_string();
+                    if let Some(ex) = env.exception_occurred() {
+                        if let Ok(v) = call(env, &ex, "getMessage", "()Ljava/lang/String;", &[]) {
+                            if let Ok(obj) = v.l() {
+                                if !obj.is_null() {
+                                    let js = unsafe {
+                                        JString::from_raw(env, obj.into_raw())
+                                    };
+                                    detail = format!("{js}");
+                                }
+                            }
+                        }
+                        env.exception_clear();
+                    }
+                    out = Some(Err(detail));
+                }
             }
-            out = Some(r);
             Ok(())
         })
         .map_err(|e| e.to_string())?;
         match out {
-            Some(r) => r.map_err(|e| e.to_string()),
+            Some(r) => r,
             None => Err("jni gagal".to_string()),
         }
     }
@@ -123,9 +140,10 @@ mod imp {
     }
 
     /// Probe menyeluruh sekali jalan: feature flag PackageManager,
-    /// keberadaan ConsumerIrManager, hasIrSupport, dan carrier frequencies.
-    /// `true` bila salah satu dari feature/hasIrSupport mendukung — sebagian
-    /// OEM (Xiaomi) melaporkan hasIrSupport=false walau transmit bisa jalan.
+    /// keberadaan ConsumerIrManager, hasIrEmitter, dan carrier frequencies.
+    /// `true` bila feature atau hasIrEmitter mendukung — sebagian OEM (Xiaomi)
+    /// bisa melaporkan hasIrEmitter=false walau hardware-nya ada; transmit
+    /// dibiarkan dicoba dan errornya ditampilkan ke pengguna.
     pub fn probe() -> (bool, String) {
         let r = with_jvm(|env, activity| {
             let mut parts: Vec<String> = Vec::new();
@@ -155,18 +173,29 @@ mod imp {
                     if mgr.is_null() {
                         parts.push("mgr=null".to_string());
                     } else {
-                        match call(env, &mgr, "hasIrSupport", "()Z", &[]) {
+                        // Method platform: ConsumerIrManager.hasIrEmitter().
+                        match call(env, &mgr, "hasIrEmitter", "()Z", &[]) {
                             Ok(v) => match v.z() {
                                 Ok(z) => {
                                     ir = z;
-                                    parts.push(format!("hasIrSupport={z}"));
+                                    parts.push(format!("emitter={z}"));
                                 }
-                                Err(e) => parts.push(format!("hasIrSupport=ERR {e}")),
+                                Err(e) => parts.push(format!("emitter=ERR {e}")),
                             },
-                            Err(e) => parts.push(format!("hasIrSupport=ERR {e}")),
+                            Err(e) => parts.push(format!("emitter=ERR {e}")),
                         }
-                        match call(env, &mgr, "getCarrierFrequencies", "()[I", &[]) {
-                            Ok(_) => parts.push("carriers=ok".to_string()),
+                        match call(
+                            env,
+                            &mgr,
+                            "getCarrierFrequencies",
+                            "()[Landroid/hardware/ConsumerIrManager$CarrierFrequencyRange;",
+                            &[],
+                        ) {
+                            Ok(v) => match v.l() {
+                                Ok(arr) if !arr.is_null() => parts.push("carriers=ok".to_string()),
+                                Ok(_) => parts.push("carriers=null".to_string()),
+                                Err(e) => parts.push(format!("carriers=ERR {e}")),
+                            },
                             Err(e) => parts.push(format!("carriers=ERR {e}")),
                         }
                     }
@@ -185,6 +214,9 @@ mod imp {
     pub fn transmit(freq_hz: i32, pattern: &[i32]) -> Result<(), String> {
         with_jvm(|env, activity| {
             let mgr = service(env, activity, "consumer_ir")?;
+            if mgr.is_null() {
+                return Err(jni::errors::Error::NullPtr("consumer_ir manager"));
+            }
             let arr = JIntArray::new(env, pattern.len())?;
             arr.set_region(env, 0, pattern)?;
             call(

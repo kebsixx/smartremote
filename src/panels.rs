@@ -51,7 +51,8 @@ impl App {
             sub,
             p.muted,
         );
-        let refresh = Rect::from_min_size(pos2(rect.right() - 106.0, rect.top() + 7.0), vec2(106.0, 34.0));
+        let refresh_h = if cfg!(target_os = "android") { 48.0 } else { 34.0 };
+        let refresh = Rect::from_min_size(pos2(rect.right() - 106.0, rect.top() + 7.0), vec2(106.0, refresh_h));
         let rresp = ui.interact(refresh, Id::new("apps_refresh"), Sense::click());
         painter.rect_filled(refresh, CornerRadius::same(7), if rresp.hovered() { p.hover } else { p.field });
         painter.rect_stroke(refresh, CornerRadius::same(7), Stroke::new(1.0, if rresp.hovered() { p.line_strong } else { p.line }), StrokeKind::Inside);
@@ -150,7 +151,11 @@ impl App {
                 ui.spacing_mut().item_spacing.x = gap;
                 for app in chunk {
                     let (r, resp) = ui.allocate_exact_size(vec2(cw, 94.0), Sense::click());
-                    let star_r = Rect::from_min_size(pos2(r.right() - 32.0, r.top() + 4.0), vec2(28.0, 28.0));
+                    let star_r = if cfg!(target_os = "android") {
+                        Rect::from_center_size(pos2(r.right() - 21.0, r.top() + 21.0), vec2(42.0, 42.0))
+                    } else {
+                        Rect::from_min_size(pos2(r.right() - 32.0, r.top() + 4.0), vec2(28.0, 28.0))
+                    };
                     let is_fav = self.cfg.favorites.iter().any(|f| f.id == app.id);
                     let sresp = ui.interact(star_r, Id::new(("fav", &app.id)), Sense::click());
                     let painter = ui.painter().clone();
@@ -233,12 +238,15 @@ impl App {
                 for (i, m) in macros.iter().enumerate() {
                     card(ui, |ui| {
                         let w = ui.available_width();
-                        let (rect, _) = ui.allocate_exact_size(vec2(w, 46.0), Sense::hover());
+                        let row_h = if cfg!(target_os = "android") { 56.0 } else { 46.0 };
+                        let (rect, _) = ui.allocate_exact_size(vec2(w, row_h), Sense::hover());
                         let painter = ui.painter().clone();
                         painter.text(pos2(rect.left(), rect.top() + 12.0), Align2::LEFT_CENTER, truncate(&m.name, 22), bold(14.0), p.text);
                         painter.text(pos2(rect.left(), rect.top() + 32.0), Align2::LEFT_CENTER, truncate(&macro_preview(&m.steps), 34), font(11.0), p.muted);
-                        let run_r = Rect::from_min_size(pos2(rect.right() - 98.0, rect.top() + 6.0), vec2(98.0, 34.0));
-                        let del_r = Rect::from_min_size(pos2(rect.right() - 138.0, rect.top() + 6.0), vec2(34.0, 34.0));
+                        let btn_h = if cfg!(target_os = "android") { 48.0 } else { 34.0 };
+                        let del_w = if cfg!(target_os = "android") { 48.0 } else { 34.0 };
+                        let run_r = Rect::from_min_size(pos2(rect.right() - 98.0, rect.center().y - btn_h / 2.0), vec2(98.0, btn_h));
+                        let del_r = Rect::from_min_size(pos2(rect.right() - 98.0 - 6.0 - del_w, rect.center().y - btn_h / 2.0), vec2(del_w, btn_h));
                         let rresp = ui.interact(run_r, Id::new(("macro_run", i)), Sense::click());
                         let dresp = ui.interact(del_r, Id::new(("macro_del", i)), Sense::click());
                         painter.rect_filled(run_r, CornerRadius::same(7), if rresp.hovered() { p.accent_hover } else { p.accent });
@@ -334,7 +342,8 @@ impl App {
                         let steps = self.draft_steps.clone();
                         for (i, step) in steps.iter().enumerate() {
                             let w = ui.available_width();
-                            let (rect, _) = ui.allocate_exact_size(vec2(w, 34.0), Sense::hover());
+                            let row_h = if cfg!(target_os = "android") { 44.0 } else { 34.0 };
+                            let (rect, _) = ui.allocate_exact_size(vec2(w, row_h), Sense::hover());
                             let painter = ui.painter().clone();
                             painter.rect_filled(rect, CornerRadius::same(6), p.field);
                             painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0, p.line), StrokeKind::Inside);
@@ -342,7 +351,11 @@ impl App {
                             painter.rect_filled(badge, CornerRadius::same(4), p.accent_soft);
                             painter.text(badge.center(), Align2::CENTER_CENTER, format!("{}", i + 1), bold(10.5), p.accent);
                             painter.text(pos2(rect.left() + 38.0, rect.center().y), Align2::LEFT_CENTER, truncate(&step_label(step), 30), font(12.0), p.text);
-                            let xr = Rect::from_min_size(pos2(rect.right() - 30.0, rect.top() + 3.0), vec2(26.0, 28.0));
+                            let xr = if cfg!(target_os = "android") {
+                                Rect::from_center_size(pos2(rect.right() - 22.0, rect.center().y), vec2(44.0, 44.0))
+                            } else {
+                                Rect::from_min_size(pos2(rect.right() - 30.0, rect.top() + 3.0), vec2(26.0, 28.0))
+                            };
                             let xresp = ui.interact(xr, Id::new(("draft_del", i)), Sense::click());
                             draw_icon(&painter, "x", xr.center(), 13.0, if xresp.hovered() { p.danger } else { p.muted });
                             if xresp.clicked() {
@@ -511,7 +524,7 @@ impl App {
                             .iter()
                             .enumerate()
                             {
-                                ui.label(RichText::new(format!("{}. {}", n + 1, line)).font(font(11.5)).color(p.muted));
+                                ui.label(RichText::new(format!("{}. {}", n + 1, tr(line))).font(font(11.5)).color(p.muted));
                             }
                         });
                     }
@@ -551,11 +564,13 @@ impl App {
                     hairline(ui);
                     ui.add_space(8.0);
                     let w = ui.available_width();
-                    let (row, _) = ui.allocate_exact_size(vec2(w, 28.0), Sense::hover());
+                    let row_h = if cfg!(target_os = "android") { 48.0 } else { 28.0 };
+                    let (row, _) = ui.allocate_exact_size(vec2(w, row_h), Sense::hover());
                     let mut demo = self.demo_on;
                     let painter = ui.painter().clone();
                     painter.text(pos2(row.left(), row.center().y), Align2::LEFT_CENTER, tr("Mode Demo (tanpa TV)"), bold(12.5), p.text);
-                    let mut sw_area = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(pos2(row.right() - 46.0, row.center().y - 12.0), vec2(46.0, 26.0))).layout(Layout::left_to_right(egui::Align::Center)));
+                    let sw = if cfg!(target_os = "android") { 48.0 } else { 26.0 };
+                    let mut sw_area = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(pos2(row.right() - sw, row.center().y - sw / 2.0), vec2(sw, sw))).layout(Layout::left_to_right(egui::Align::Center)));
                     switch(&mut sw_area, &mut demo, Id::new("tv_demo_switch"));
                     if demo != self.demo_on {
                         self.set_demo(demo);
