@@ -20,6 +20,7 @@ pub enum Tab {
     Apps,
     Macro,
     Tv,
+    Ir,
     Settings,
 }
 
@@ -155,6 +156,10 @@ pub struct App {
     pub(crate) update_downloading: bool,
     pub(crate) update_current: bool,
     pub(crate) update_error: Option<String>,
+
+    pub(crate) show_ir: bool,
+    pub(crate) ir_has: Option<bool>,
+    pub(crate) ir_note: Option<String>,
 }
 
 impl App {
@@ -231,6 +236,9 @@ impl App {
             update_downloading: false,
             update_current: false,
             update_error: None,
+            show_ir: false,
+            ir_has: None,
+            ir_note: None,
         };
         if app.cfg.active >= app.cfg.profiles.len() {
             app.cfg.active = 0;
@@ -745,6 +753,7 @@ impl App {
             (Tab::Apps, "Aplikasi", "apps"),
             (Tab::Macro, "Makro", "macro"),
             (Tab::Tv, "Info TV", "tv"),
+            (Tab::Ir, "Infrared", "remote"),
             (Tab::Settings, "Pengaturan", "sliders"),
         ];
         for (tab, label, icon) in items {
@@ -1592,7 +1601,24 @@ impl App {
             pressed = Some("PowerOff".to_string());
         }
 
+        // Transport: WiFi (webOS) atau Infrared.
         ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            let tw = (w - 8.0) / 2.0;
+            if btn(ui, vec2(tw, 38.0), "WiFi", Some("remote"), if self.show_ir { Kind::Soft } else { Kind::Tonal }).clicked() {
+                self.show_ir = false;
+            }
+            if btn(ui, vec2(tw, 38.0), "Infrared", Some("bolt"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
+                self.show_ir = true;
+            }
+        });
+        ui.add_space(8.0);
+        if self.show_ir {
+            self.ir_panel(ui);
+            return;
+        }
+
         card(ui, |ui| {
             let w = ui.available_width();
             let (rect, _) = ui.allocate_exact_size(vec2(w, 24.0), Sense::hover());
@@ -2018,7 +2044,32 @@ impl eframe::App for App {
         self.poll_update();
         let p = *c();
 
+        // Android edge-to-edge: sisakan ruang status bar supaya konten tidak tertutup jam/ikon sistem.
+        #[cfg(target_os = "android")]
+        egui::Panel::top("android-safe-top")
+            .exact_size(28.0)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(egui::Frame::new().fill(p.bg))
+            .show(root, |_| {});
+
         if self.compact {
+            // M3 navigation bar paling bawah, thumb bar tepat di atasnya (Android saja).
+            #[cfg(target_os = "android")]
+            egui::Panel::bottom("android-nav")
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(Frame::new().fill(p.panel).inner_margin(Margin { left: 8, right: 8, top: 6, bottom: 16 }))
+                .show(root, |ui| self.android_nav_bar(ui));
+
+            // Zona jempol: thumb bar di-pin di bawah konten scroll (Android saja).
+            #[cfg(target_os = "android")]
+            egui::Panel::bottom("thumb-bar")
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 6, bottom: 6 }))
+                .show(root, |ui| self.thumb_bar(ui));
+
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 10, bottom: 8 }))
                 .show(root, |ui| {
@@ -2026,6 +2077,22 @@ impl eframe::App for App {
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                            // Android: destinasi navigation bar tetap satu kolom
+                            // compact, bukan layout sidebar desktop yang kesempitan.
+                            #[cfg(target_os = "android")]
+                            if self.tab != Tab::Overview {
+                                match self.tab {
+                                    Tab::Apps => self.tab_apps(ui),
+                                    Tab::Macro => self.tab_macro(ui),
+                                    Tab::Tv => self.tab_tv(ui),
+                                    Tab::Ir => self.tab_ir(ui),
+                                    Tab::Settings => self.tab_settings(ui, &ctx),
+                                    Tab::Overview => {}
+                                }
+                            } else {
+                                self.compact_view(ui, &ctx);
+                            }
+                            #[cfg(not(target_os = "android"))]
                             self.compact_view(ui, &ctx);
                         });
                 });
@@ -2074,6 +2141,7 @@ impl eframe::App for App {
                             Tab::Apps => self.tab_apps(ui),
                             Tab::Macro => self.tab_macro(ui),
                             Tab::Tv => self.tab_tv(ui),
+                            Tab::Ir => self.tab_ir(ui),
                             Tab::Settings => self.tab_settings(ui, &ctx),
                         }
                     });

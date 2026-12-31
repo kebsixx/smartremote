@@ -35,14 +35,20 @@ impl App {
     pub(crate) fn tab_apps(&mut self, ui: &mut Ui) {
         let p = *c();
         let w = ui.available_width();
-        let (rect, _) = ui.allocate_exact_size(vec2(w, 58.0), Sense::hover());
+        // Layar sempit (Android): subtitle wrap 2 baris di bawah judul, tidak tertutup tombol Muat ulang.
+        let narrow = w < 560.0;
+        let (rect, _) = ui.allocate_exact_size(vec2(w, if narrow { 82.0 } else { 58.0 }), Sense::hover());
         let painter = ui.painter().clone();
         painter.text(pos2(rect.left(), rect.top() + 15.0), Align2::LEFT_CENTER, tr("Aplikasi di TV"), display(24.0), p.text);
-        painter.text(
-            pos2(rect.left(), rect.top() + 39.0),
-            Align2::LEFT_CENTER,
-            tr("Ketuk aplikasi untuk membukanya. Tanda bintang menyematkan aplikasi ke favorit di Ringkasan."),
+        let sub = painter.layout(
+            tr("Ketuk aplikasi untuk membukanya. Tanda bintang menyematkan aplikasi ke favorit di Ringkasan.").to_string(),
             font(12.0),
+            p.muted,
+            if narrow { (w - 118.0).max(120.0) } else { w },
+        );
+        painter.galley(
+            pos2(rect.left(), rect.top() + if narrow { 34.0 } else { 32.0 }),
+            sub,
             p.muted,
         );
         let refresh = Rect::from_min_size(pos2(rect.right() - 106.0, rect.top() + 7.0), vec2(106.0, 34.0));

@@ -4,7 +4,12 @@ use std::path::{Path, PathBuf};
 
 const HOST: &str = "api.github.com";
 const PATH: &str = "/repos/kebsixx/smartremote/releases/latest";
+#[cfg(not(target_os = "android"))]
 const ASSET: &str = "SmartRemotePlus-Portable.exe";
+#[cfg(target_os = "android")]
+const ASSET: &str = "SmartRemotePlus-android.apk";
+#[allow(dead_code)] // dipakai jalur Android
+const RELEASE_URL: &str = "https://github.com/kebsixx/smartremote/releases/latest";
 const CHANGELOG: &str = include_str!("../CHANGELOG.md");
 
 /// Entri changelog (versi, poin) terbaru dulu, dalam bahasa yang dipilih.
@@ -59,6 +64,13 @@ fn latest_tag() -> Result<String, String> {
 
 /// Unduh build portable terbaru ke folder sementara.
 pub fn download_now() -> Result<PathBuf, String> {
+    #[cfg(target_os = "android")]
+    {
+        // shortcut: Android belum bisa install diam-diam; alur update-nya
+        // buka halaman rilis lalu install APK timpa dari sana. Upgrade ke
+        // PackageInstaller session kalau app mulai didistribusikan publik.
+        return Ok(PathBuf::from(RELEASE_URL));
+    }
     let v = latest_release()?;
     let url = v["assets"]
         .as_array()
@@ -81,6 +93,12 @@ pub fn download_now() -> Result<PathBuf, String> {
 /// Tukar exe yang sedang berjalan dengan versi baru, lalu buka ulang.
 /// Windows tidak mengizinkan menimpa exe yang berjalan, tetapi mengizinkannya di-rename.
 pub fn install_and_restart(new_exe: &Path) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = new_exe;
+        crate::android_bridge::open_url(RELEASE_URL);
+        return Ok(());
+    }
     let current = std::env::current_exe().map_err(|e| e.to_string())?;
     let old = current.with_extension("old.exe");
     let _ = std::fs::remove_file(&old);
@@ -103,8 +121,7 @@ fn split_url(url: &str) -> Result<(String, String), String> {
 
 fn https_get(host: &str, path: &str, accept: &str) -> Result<(u16, String, Vec<u8>), String> {
     let tcp = TcpStream::connect((host, 443)).map_err(|e| format!("koneksi gagal: {e}"))?;
-    let tls = native_tls::TlsConnector::new().map_err(|e| e.to_string())?;
-    let mut s = tls.connect(host, tcp).map_err(|e| format!("TLS gagal: {e}"))?;
+    let mut s = crate::tls::connect_boxed(host, tcp)?;
     let req = format!(
         "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: SmartRemote/{}\r\nAccept: {accept}\r\nConnection: close\r\n\r\n",
         current()

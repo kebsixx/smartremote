@@ -63,10 +63,39 @@ The app speaks the LG webOS second-screen protocol over WebSocket (port 3000, or
 - `src/i18n.rs`: Indonesian/English strings
 - `src/update.rs`: update check against GitHub Releases
 
+## Android
+
+Same Rust/egui app compiled to an APK (arm64) plus an Infrared tab: the phone's
+IR blaster (`ConsumerIrManager`) sends plain LG NEC codes — no pairing, no
+feedback from the TV. WiFi mode keeps the full webOS protocol. On a phone the
+app starts in compact (single-column) layout; the WiFi|Infrared toggle switches
+transport. A thumb bar pinned at the bottom (Vol− / Back / OK / Home / Vol+,
+transport-aware) keeps the most-used keys in thumb reach; power stays in the
+top header, out of accidental reach. Tabs (Apps/Macro/TV info/Settings) are reachable from the normal
+layout toggle; Infrared is also its own tab in that layout.
+
+Build (needs Android SDK + NDK; set `ANDROID_HOME` and `NDK_HOME`):
+
+```sh
+cargo install cargo-apk --locked
+cargo apk build --lib --target aarch64-linux-android
+# -> target/debug/apk/SmartRemotePlus-android.apk (debug-signed, sideload install)
+```
+
+Package id `com.smartremote.plus`, permissions in `[package.metadata.android]`
+(Cargo.toml). Updates: signing key must stay the same, then the new APK simply
+installs over the old one with data preserved; the in-app updater on Android
+opens the GitHub Releases page to fetch the APK.
+
+- `src/android_bridge.rs`: JNI bridge (IR transmit, files dir, multicast lock, browser intent)
+- `src/ir.rs`: Infrared panel + LG NEC code table
+- `src/tls.rs`: shared TLS (native-tls desktop, rustls on Android)
+
 ## Notes
 
 - Independent project, not affiliated with LG.
-- Settings are stored in `%APPDATA%\SmartRemotePlus\config.json`.
+- Settings are stored in `%APPDATA%\SmartRemotePlus\config.json` (Windows), or
+  the app's internal files dir on Android.
 
 ## License
 

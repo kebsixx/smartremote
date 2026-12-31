@@ -1,13 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod app;
-mod i18n;
-mod panels;
-mod theme;
-mod tv;
-mod update;
+use smartremote_plus::{app, update};
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn main() {
     // Sisa exe lama dari self-update sebelumnya.
@@ -152,19 +147,3 @@ fn app_icon() -> Option<eframe::egui::IconData> {
     Some(eframe::egui::IconData { rgba, width: info.width, height: info.height })
 }
 
-pub fn save_png(path: &Path, img: &eframe::egui::ColorImage) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-    }
-    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    let w = img.width() as u32;
-    let h = img.height() as u32;
-    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), w, h);
-    enc.set_color(png::ColorType::Rgba);
-    enc.set_depth(png::BitDepth::Eight);
-    let mut writer = enc.write_header().map_err(|e| e.to_string())?;
-    writer.write_image_data(img.as_raw()).map_err(|e| e.to_string())?;
-    Ok(())
-}

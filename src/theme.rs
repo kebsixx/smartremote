@@ -399,10 +399,15 @@ pub enum Kind {
     Key,
     Soft,
     Accent,
+    /// M3 filled tonal: primary-container (`accent_soft`), untuk aksi sekunder & segmen terpilih.
+    Tonal,
     Ghost,
 }
 
 pub fn btn(ui: &mut Ui, size: Vec2, label: &str, icon: Option<&str>, kind: Kind) -> Response {
+    // Target sentuh Android minimum 48dp.
+    #[cfg(target_os = "android")]
+    let size = vec2(size.x, size.y.max(48.0));
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     paint_btn(ui.painter(), rect, &resp, label, icon, kind, true);
     resp
@@ -416,6 +421,8 @@ pub fn btn_enabled(
     kind: Kind,
     enabled: bool,
 ) -> Response {
+    #[cfg(target_os = "android")]
+    let size = vec2(size.x, size.y.max(48.0));
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     paint_btn(ui.painter(), rect, &resp, label, icon, kind, enabled);
@@ -439,10 +446,11 @@ fn paint_btn(
         Kind::Key => (pal.field, pal.text, Some(pal.line)),
         Kind::Soft => (Color32::TRANSPARENT, pal.muted, Some(pal.line)),
         Kind::Accent => (pal.accent, pal.on_accent, None),
+        Kind::Tonal => (pal.accent_soft, pal.text, None),
         Kind::Ghost => (Color32::TRANSPARENT, pal.muted, None),
     };
     let bg = if !enabled {
-        if kind == Kind::Accent || kind == Kind::Key {
+        if kind == Kind::Accent || kind == Kind::Key || kind == Kind::Tonal {
             mix(pal.panel, pal.field, 0.45)
         } else {
             Color32::TRANSPARENT
@@ -455,6 +463,7 @@ fn paint_btn(
     } else if hov {
         match kind {
             Kind::Accent => pal.accent_hover,
+            Kind::Tonal => mix(bg, pal.hover, 0.5),
             Kind::Key | Kind::Soft => mix(bg, pal.hover, 0.65),
             Kind::Ghost => pal.hover,
         }
@@ -468,7 +477,21 @@ fn paint_btn(
     } else {
         fg
     };
-    let cr = if is_pastel() { CornerRadius::same((rect.height() / 2.0) as u8) } else { CornerRadius::same(7) };
+    // Umpan balik tekan di layar sentuh: menyusut sesaat, tanpa animasi —
+    // tombol remote ditekan terus-menerus, respons harus instan.
+    let rect = if down && cfg!(target_os = "android") {
+        Rect::from_center_size(rect.center(), rect.size() * 0.97)
+    } else {
+        rect
+    };
+    // M3: tombol filled/tonal berbentuk pill di Android; desktop pertahankan radius tema.
+    let cr = if cfg!(target_os = "android") && matches!(kind, Kind::Accent | Kind::Tonal) {
+        CornerRadius::same((rect.height() / 2.0) as u8)
+    } else if is_pastel() {
+        CornerRadius::same((rect.height() / 2.0) as u8)
+    } else {
+        CornerRadius::same(7)
+    };
     if bg != Color32::TRANSPARENT {
         p.rect_filled(rect, cr, bg);
     }

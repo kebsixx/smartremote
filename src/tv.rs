@@ -88,6 +88,9 @@ impl Default for Config {
 }
 
 pub fn config_path() -> PathBuf {
+    if let Some(files) = crate::android_bridge::files_dir() {
+        return files.join("SmartRemotePlus").join("config.json");
+    }
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
@@ -174,8 +177,13 @@ fn set_read_timeout(ws: &mut Ws, d: Option<Duration>) {
         MaybeTlsStream::Plain(s) => {
             let _ = s.set_read_timeout(d);
         }
+        #[cfg(not(target_os = "android"))]
         MaybeTlsStream::NativeTls(s) => {
             let _ = s.get_ref().set_read_timeout(d);
+        }
+        #[cfg(target_os = "android")]
+        MaybeTlsStream::Rustls(s) => {
+            let _ = s.sock.set_read_timeout(d);
         }
         _ => {}
     }
@@ -203,15 +211,16 @@ fn ws_connect(url: &str) -> Result<Ws, String> {
     let _ = tcp.set_read_timeout(Some(Duration::from_secs(6)));
     let _ = tcp.set_write_timeout(Some(Duration::from_secs(6)));
     let stream = if tls {
-        let connector = native_tls::TlsConnector::builder()
-            .danger_accept_invalid_certs(true)
-            .danger_accept_invalid_hostnames(true)
-            .build()
-            .map_err(|e| trf!("TLS gagal disiapkan ({e})" => "TLS setup failed ({e})"))?;
-        let s = connector
-            .connect(&host, tcp)
+        let s = crate::tls::connect_tls(&host, tcp)
             .map_err(|e| trf!("TLS gagal ({e})" => "TLS failed ({e})"))?;
-        MaybeTlsStream::NativeTls(s)
+        #[cfg(not(target_os = "android"))]
+        {
+            MaybeTlsStream::NativeTls(s)
+        }
+        #[cfg(target_os = "android")]
+        {
+            MaybeTlsStream::Rustls(s)
+        }
     } else {
         MaybeTlsStream::Plain(tcp)
     };
