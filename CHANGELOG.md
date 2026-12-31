@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.9
+id: Cek pembaruan kini memakai fallback redirect GitHub bila API terkena rate-limit (HTTP 403), jadi tombol Pasang muncul lagi di jaringan mana pun.
+en: Update checks now fall back to the GitHub redirect path when the API is rate-limited (HTTP 403), so the Install button appears again on any network.
+
 ## 1.2.8
 id: Pembaruan dari dalam aplikasi Android kini mengunduh APK sendiri lalu membuka installer sistem — tidak lagi lewat browser. Ikon adaptif diperbaiki agar tidak kepotong masker launcher.
 en: Android in-app updates now download the APK inside the app and open the system installer — no more browser detour. Adaptive icon fixed so launcher masks no longer crop it.

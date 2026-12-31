@@ -41,9 +41,29 @@ pub fn current() -> &'static str {
 
 /// Cek rilis terbaru di GitHub. Ok(Some(v)) bila ada versi lebih baru.
 pub fn check_now() -> Result<Option<String>, String> {
-    let tag = latest_tag()?;
+    // API GitHub tanpa token rawan rate-limit (HTTP 403 per IP); fallback ke
+    // redirect /releases/latest yang tidak kena limit API.
+    let tag = match latest_tag() {
+        Ok(t) => t,
+        Err(_) => redirect_tag()?,
+    };
     let latest = tag.trim_start_matches('v');
     Ok(if newer(latest, current()) { Some(latest.to_string()) } else { None })
+}
+
+fn redirect_tag() -> Result<String, String> {
+    let repo = PATH.trim_start_matches("/repos/");
+    let url = format!("https://github.com/{repo}/releases/latest");
+    let (_, final_url) = https_get_follow_url(&url, "text/html")?;
+    let tag = final_url
+        .rsplit_once("/tag/")
+        .map(|(_, t)| t)
+        .ok_or("tag tidak ditemukan di redirect")?;
+    let tag = tag.split(['?', '#', '/']).next().unwrap_or(tag).trim();
+    if tag.is_empty() {
+        return Err("tag kosong".to_string());
+    }
+    Ok(tag.to_string())
 }
 
 fn latest_release() -> Result<serde_json::Value, String> {
@@ -151,12 +171,16 @@ fn https_get(host: &str, path: &str, accept: &str) -> Result<(u16, String, Vec<u
 }
 
 fn https_get_follow(url: &str, accept: &str) -> Result<Vec<u8>, String> {
+    https_get_follow_url(url, accept).map(|(body, _)| body)
+}
+
+fn https_get_follow_url(url: &str, accept: &str) -> Result<(Vec<u8>, String), String> {
     let mut url = url.to_string();
     for _ in 0..5 {
         let (host, path) = split_url(&url)?;
         let (status, head, body) = https_get(&host, &path, accept)?;
         match status {
-            200 => return Ok(body),
+            200 => return Ok((body, url)),
             301 | 302 | 303 | 307 | 308 => {
                 let loc = head
                     .lines()
