@@ -74,15 +74,16 @@ impl App {
         let bw = (w - gap * 4.0) / 5.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
+            // Ikon saja: label "Kembali"/"Vol −" terpotong di layar 360dp.
             for (cmd, label, icon) in [
-                ("VolDown", "Vol −", Some("minus")),
-                ("Back", "Kembali", Some("back")),
+                ("VolDown", "", Some("minus")),
+                ("Back", "", Some("back")),
                 ("Enter", "OK", None),
-                ("Home", "Home", Some("home")),
-                ("VolUp", "Vol +", Some("plus")),
+                ("Home", "", Some("home")),
+                ("VolUp", "", Some("plus")),
             ] {
                 let kind = if cmd == "Enter" { Kind::Accent } else { Kind::Tonal };
-                if btn(ui, vec2(bw, 56.0), label, icon, kind).clicked() {
+                if btn(ui, vec2(bw, 48.0), label, icon, kind).clicked() {
                     if self.show_ir {
                         self.ir_send(cmd);
                     } else {
@@ -111,20 +112,20 @@ impl App {
                 (Tab::Settings, "Pengaturan", "sliders"),
             ] {
                 let selected = tab == self.tab;
-                let (rect, resp) = ui.allocate_exact_size(vec2(bw, 60.0), Sense::click());
+                let (rect, resp) = ui.allocate_exact_size(vec2(bw, 62.0), Sense::click());
                 let painter = ui.painter().clone();
                 if selected {
                     let pill = Rect::from_center_size(
-                        pos2(rect.center().x, rect.top() + 18.0),
-                        vec2(52.0, 30.0),
+                        pos2(rect.center().x, rect.top() + 20.0),
+                        vec2(56.0, 32.0),
                     );
-                    painter.rect_filled(pill, CornerRadius::same(15), p.accent_soft);
+                    painter.rect_filled(pill, CornerRadius::same(16), p.accent_soft);
                 }
                 draw_icon(
                     &painter,
                     icon,
-                    pos2(rect.center().x, rect.top() + 18.0),
-                    20.0,
+                    pos2(rect.center().x, rect.top() + 20.0),
+                    22.0,
                     if selected { p.text } else { p.muted },
                 );
                 painter.text(
@@ -162,7 +163,7 @@ impl App {
             self.ir_diag = Some(diag);
         }
         ui.label(
-            eframe::egui::RichText::new(tr("Infrared — LG"))
+            eframe::egui::RichText::new(tr("Inframerah — LG"))
                 .font(display(20.0))
                 .color(p.text),
         );

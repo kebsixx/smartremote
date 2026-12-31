@@ -247,6 +247,8 @@ pub fn tr(id: &str) -> &str {
         "Menunggu PIN" => "Waiting for PIN",
 
         // ---------- infrared ----------
+        "Inframerah" => "Infrared",
+        "Inframerah — LG" => "Infrared — LG",
         "Remote IR tanpa Wi-Fi. Arahkan bagian atas HP ke TV." => "Infrared remote without Wi-Fi. Point the top of your phone at the TV.",
         "HP ini tidak menyediakan IR blaster yang bisa dipakai aplikasi." => "This phone does not provide an IR blaster that apps can use.",
         "Terkirim" => "Sent",

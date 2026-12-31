@@ -321,12 +321,20 @@ pub fn panel_shadow() -> egui::epaint::Shadow {
 
 pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let p = c();
-    egui::Frame::new()
+    let frame = egui::Frame::new()
         .fill(p.panel)
-        .corner_radius(CornerRadius::same(if is_pastel() { 14 } else { 10 }))
-        .stroke(Stroke::new(1.0, p.line))
-        .shadow(panel_shadow())
-        .inner_margin(egui::Margin::symmetric(14, 12))
+        .corner_radius(CornerRadius::same(if cfg!(target_os = "android") {
+            16
+        } else if is_pastel() {
+            14
+        } else {
+            10
+        }))
+        .inner_margin(egui::Margin::symmetric(14, 12));
+    // Android: kartu M3 filled polos (tanpa garis+shadow) supaya tidak terlihat seperti kotak bertumpuk.
+    #[cfg(not(target_os = "android"))]
+    let frame = frame.stroke(Stroke::new(1.0, p.line)).shadow(panel_shadow());
+    frame
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui)
@@ -405,9 +413,13 @@ pub enum Kind {
 }
 
 pub fn btn(ui: &mut Ui, size: Vec2, label: &str, icon: Option<&str>, kind: Kind) -> Response {
-    // Target sentuh Android minimum 48dp.
+    // Target sentuh Android minimum 48dp; tombol ikon saja dibuat persegi.
     #[cfg(target_os = "android")]
-    let size = vec2(size.x, size.y.max(48.0));
+    let size = if label.is_empty() {
+        vec2(size.x.max(48.0), size.y.max(48.0))
+    } else {
+        vec2(size.x, size.y.max(48.0))
+    };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     paint_btn(ui.painter(), rect, &resp, label, icon, kind, true);
     resp
@@ -422,7 +434,11 @@ pub fn btn_enabled(
     enabled: bool,
 ) -> Response {
     #[cfg(target_os = "android")]
-    let size = vec2(size.x, size.y.max(48.0));
+    let size = if label.is_empty() {
+        vec2(size.x.max(48.0), size.y.max(48.0))
+    } else {
+        vec2(size.x, size.y.max(48.0))
+    };
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     paint_btn(ui.painter(), rect, &resp, label, icon, kind, enabled);
@@ -440,6 +456,7 @@ fn paint_btn(
 ) {
     let pal = c();
     let label = tr(label);
+    let icon_only = icon.is_some() && label.is_empty();
     let hov = enabled && resp.hovered();
     let down = enabled && resp.is_pointer_button_down_on();
     let (bg, fg, border) = match kind {
@@ -484,8 +501,8 @@ fn paint_btn(
     } else {
         rect
     };
-    // M3: tombol filled/tonal berbentuk pill di Android; desktop pertahankan radius tema.
-    let cr = if cfg!(target_os = "android") && matches!(kind, Kind::Accent | Kind::Tonal) {
+    // M3: tombol filled/tonal dan tombol ikon berbentuk pill/lingkaran di Android.
+    let cr = if cfg!(target_os = "android") && (icon_only || matches!(kind, Kind::Accent | Kind::Tonal)) {
         CornerRadius::same((rect.height() / 2.0) as u8)
     } else if is_pastel() {
         CornerRadius::same((rect.height() / 2.0) as u8)

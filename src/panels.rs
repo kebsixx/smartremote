@@ -13,7 +13,8 @@ use crate::update;
 fn page_header(ui: &mut Ui, title: &str, sub: &str) {
     let p = *c();
     ui.add_space(2.0);
-    ui.label(RichText::new(tr(title)).font(display(24.0)).color(p.text));
+    let size = if cfg!(target_os = "android") { 22.0 } else { 24.0 };
+    ui.label(RichText::new(tr(title)).font(display(size)).color(p.text));
     ui.label(RichText::new(tr(sub)).font(font(12.5)).color(p.muted));
 }
 
@@ -39,7 +40,8 @@ impl App {
         let narrow = w < 560.0;
         let (rect, _) = ui.allocate_exact_size(vec2(w, if narrow { 82.0 } else { 58.0 }), Sense::hover());
         let painter = ui.painter().clone();
-        painter.text(pos2(rect.left(), rect.top() + 15.0), Align2::LEFT_CENTER, tr("Aplikasi di TV"), display(24.0), p.text);
+        let title_size = if cfg!(target_os = "android") { 22.0 } else { 24.0 };
+        painter.text(pos2(rect.left(), rect.top() + 15.0), Align2::LEFT_CENTER, tr("Aplikasi di TV"), display(title_size), p.text);
         let sub = painter.layout(
             tr("Ketuk aplikasi untuk membukanya. Tanda bintang menyematkan aplikasi ke favorit di Ringkasan.").to_string(),
             font(12.0),

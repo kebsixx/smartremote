@@ -29,6 +29,8 @@ mod imp {
 
     static APP: OnceLock<AndroidApp> = OnceLock::new();
     static MULTICAST_LOCK: OnceLock<Global<JObject<'static>>> = OnceLock::new();
+    // shortcut: inset di-cache sekali; hitung ulang bila rotasi/split-screen perlu didukung.
+    static INSETS: OnceLock<(f32, f32)> = OnceLock::new();
 
     pub fn init(app: AndroidApp) {
         let _ = APP.set(app.clone());
@@ -137,6 +139,52 @@ mod imp {
             let _ = MULTICAST_LOCK.set(global);
             Ok(())
         })
+    }
+
+    /// Inset status bar + navigation bar (dan cutout) dalam dp, supaya konten
+    /// tidak tertutup jam/poni atau gestur bawah. Di-cache setelah nilainya valid.
+    pub fn insets() -> (f32, f32) {
+        if let Some(v) = INSETS.get() {
+            return *v;
+        }
+        let v = with_jvm(|env, activity| {
+            let res = call(env, activity, "getResources", "()Landroid/content/res/Resources;", &[])?.l()?;
+            let dm = call(env, &res, "getDisplayMetrics", "()Landroid/util/DisplayMetrics;", &[])?.l()?;
+            let f_sig = RuntimeFieldSignature::from_str("F")?;
+            let density = env
+                .get_field(&dm, &JNIString::new("density"), FieldSignature::from(&f_sig))?
+                .f()?
+                .max(1.0);
+            let win = call(env, activity, "getWindow", "()Landroid/view/Window;", &[])?.l()?;
+            let decor = call(env, &win, "getDecorView", "()Landroid/view/View;", &[])?.l()?;
+            let wi = call(env, &decor, "getRootWindowInsets", "()Landroid/view/WindowInsets;", &[])?.l()?;
+            if wi.is_null() {
+                return Ok((0.0, 0.0));
+            }
+            let types_cls = env.find_class(&JNIString::new("android/view/WindowInsets$Type"))?;
+            let bars = call_static(env, &types_cls, "systemBars", "()I", &[])?.i()?;
+            let cut = call_static(env, &types_cls, "displayCutout", "()I", &[])?.i()?;
+            let ins = call(
+                env,
+                &wi,
+                "getInsets",
+                "(I)Landroid/graphics/Insets;",
+                &[JValue::Int(bars | cut)],
+            )?
+            .l()?;
+            if ins.is_null() {
+                return Ok((0.0, 0.0));
+            }
+            let i_sig = RuntimeFieldSignature::from_str("I")?;
+            let top = env.get_field(&ins, &JNIString::new("top"), FieldSignature::from(&i_sig))?.i()? as f32 / density;
+            let bottom = env.get_field(&ins, &JNIString::new("bottom"), FieldSignature::from(&i_sig))?.i()? as f32 / density;
+            Ok((top, bottom))
+        })
+        .unwrap_or((0.0, 0.0));
+        if v.0 > 0.0 || v.1 > 0.0 {
+            let _ = INSETS.set(v);
+        }
+        v
     }
 
     /// Probe menyeluruh sekali jalan: feature flag PackageManager,
@@ -337,6 +385,16 @@ mod imp {
 #[cfg(target_os = "android")]
 pub fn init(app: imp::AndroidApp) {
     imp::init(app);
+}
+
+#[cfg(target_os = "android")]
+pub fn insets() -> (f32, f32) {
+    imp::insets()
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn insets() -> (f32, f32) {
+    (0.0, 0.0)
 }
 
 #[cfg(target_os = "android")]

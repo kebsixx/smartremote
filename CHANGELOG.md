@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.10
+id: Tampilan Android dirapikan: konten mengikuti inset asli status bar, poni, dan gesture bar; bilah navigasi bawah tidak lagi tertimpa; tombol remote bawah hanya muncul di tab Ringkasan dan kini ikon saja; kartu lebih bersih; dialog "Yang baru" tidak lagi kosong saat dibuka manual.
+en: Android UI polish: content follows real status-bar, cutout, and gesture-bar insets; bottom navigation is no longer overlapped; the remote thumb bar appears only on Overview and is icon-only; cleaner cards; the What's new dialog is no longer empty when opened manually.
+
 ## 1.2.9
 id: Cek pembaruan kini memakai fallback redirect GitHub bila API terkena rate-limit (HTTP 403), jadi tombol Pasang muncul lagi di jaringan mana pun.
 en: Update checks now fall back to the GitHub redirect path when the API is rate-limited (HTTP 403), so the Install button appears again on any network.

@@ -756,7 +756,7 @@ impl App {
             (Tab::Apps, "Aplikasi", "apps"),
             (Tab::Macro, "Makro", "macro"),
             (Tab::Tv, "Info TV", "tv"),
-            (Tab::Ir, "Infrared", "remote"),
+            (Tab::Ir, "Inframerah", "remote"),
             (Tab::Settings, "Pengaturan", "sliders"),
         ];
         for (tab, label, icon) in items {
@@ -1582,12 +1582,12 @@ impl App {
         let mut pressed: Option<String> = None;
 
         // header: nama TV, status, daya, dan tombol kembali ke mode normal
-        let (hrect, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+        let (hrect, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
         let painter = ui.painter().clone();
-        painter.text(pos2(hrect.left(), hrect.top() + 10.0), Align2::LEFT_CENTER, truncate(&self.device_title(), 24), bold(15.0), p.text);
+        painter.text(pos2(hrect.left(), hrect.top() + 14.0), Align2::LEFT_CENTER, truncate(&self.device_title(), 22), bold(19.0), p.text);
         let (col, status) = self.status_line();
-        painter.circle_filled(pos2(hrect.left() + 4.0, hrect.top() + 28.0), 3.4, col);
-        painter.text(pos2(hrect.left() + 13.0, hrect.top() + 28.0), Align2::LEFT_CENTER, truncate(&status, 44), font(10.5), p.muted);
+        painter.circle_filled(pos2(hrect.left() + 4.0, hrect.top() + 35.0), 3.4, col);
+        painter.text(pos2(hrect.left() + 13.0, hrect.top() + 35.0), Align2::LEFT_CENTER, truncate(&status, 44), font(11.5), p.muted);
         let mut child = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(hrect)
@@ -1601,7 +1601,7 @@ impl App {
         {
             self.set_compact(ctx, false);
         }
-        if btn(&mut child, vec2(34.0, 34.0), "", Some("power"), Kind::Key)
+        if btn(&mut child, vec2(44.0, 44.0), "", Some("power"), Kind::Key)
             .on_hover_text(tr("Matikan"))
             .clicked()
         {
@@ -1616,7 +1616,7 @@ impl App {
             if btn(ui, vec2(tw, 38.0), "WiFi", Some("remote"), if self.show_ir { Kind::Soft } else { Kind::Tonal }).clicked() {
                 self.show_ir = false;
             }
-            if btn(ui, vec2(tw, 38.0), "Infrared", Some("bolt"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
+            if btn(ui, vec2(tw, 38.0), "Inframerah", Some("bolt"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
                 self.show_ir = true;
             }
         });
@@ -1634,7 +1634,7 @@ impl App {
             ui.painter().text(pos2(rect.right(), rect.center().y), Align2::RIGHT_CENTER, vtxt, display(20.0), if self.muted { p.danger } else { p.text });
             ui.add_space(2.0);
             let gap = 6.0;
-            let side = 34.0;
+            let side = if cfg!(target_os = "android") { 48.0 } else { 34.0 };
             let slider_w = (w - side * 3.0 - gap * 3.0).max(60.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
@@ -1702,21 +1702,29 @@ impl App {
                 pressed = Some(if name == "Ok" { "Enter".to_string() } else { name.to_string() });
             }
             ui.add_space(8.0);
-            let gap = 8.0;
-            let bw = (w - 2.0 * gap) / 3.0;
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = gap;
-                if btn(ui, vec2(bw, 36.0), "Kembali", Some("back"), Kind::Key).clicked() {
-                    pressed = Some("Back".to_string());
-                }
-                if btn(ui, vec2(bw, 36.0), "Home", Some("home"), Kind::Key).clicked() {
-                    pressed = Some("Home".to_string());
-                }
-                if btn(ui, vec2(bw, 36.0), "Pengaturan", Some("sliders"), Kind::Key).clicked() {
-                    self.do_cmd(Cmd::LaunchApp { id: "com.palm.app.settings".to_string() });
-                    self.toast_msg("Membuka pengaturan TV");
-                }
-            });
+            #[cfg(target_os = "android")]
+            if btn(ui, vec2(w, 36.0), "Pengaturan TV", Some("sliders"), Kind::Ghost).clicked() {
+                self.do_cmd(Cmd::LaunchApp { id: "com.palm.app.settings".to_string() });
+                self.toast_msg("Membuka pengaturan TV");
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                let gap = 8.0;
+                let bw = (w - 2.0 * gap) / 3.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    if btn(ui, vec2(bw, 36.0), "Kembali", Some("back"), Kind::Key).clicked() {
+                        pressed = Some("Back".to_string());
+                    }
+                    if btn(ui, vec2(bw, 36.0), "Home", Some("home"), Kind::Key).clicked() {
+                        pressed = Some("Home".to_string());
+                    }
+                    if btn(ui, vec2(bw, 36.0), "Pengaturan", Some("sliders"), Kind::Key).clicked() {
+                        self.do_cmd(Cmd::LaunchApp { id: "com.palm.app.settings".to_string() });
+                        self.toast_msg("Membuka pengaturan TV");
+                    }
+                });
+            }
             ui.add_space(8.0);
             let mw = (w - 3.0 * 6.0) / 4.0;
             ui.horizontal(|ui| {
@@ -1817,7 +1825,12 @@ impl App {
         }
         let p = *c();
         let entries = update::changelog(crate::i18n::is_en());
-        let seen = self.cfg.last_seen_version.clone();
+        // Sudah pernah lihat versi ini: buka manual tetap tampilkan catatan versi terbaru.
+        let seen = self
+            .cfg
+            .last_seen_version
+            .clone()
+            .filter(|v| v != update::current());
         let ww = if self.compact { 320.0 } else { 400.0 };
         let mut close_req = false;
         egui::Window::new("Yang baru")
@@ -2053,10 +2066,16 @@ impl eframe::App for App {
         self.poll_update();
         let p = *c();
 
-        // Android edge-to-edge: sisakan ruang status bar supaya konten tidak tertutup jam/ikon sistem.
+        // Android edge-to-edge: inset asli dari WindowInsets supaya konten tidak
+        // tertutup status bar/poni maupun gesture bar (fallback 28/16dp).
+        #[cfg(target_os = "android")]
+        let (safe_top, safe_bottom) = {
+            let (t, b) = crate::android_bridge::insets();
+            (if t > 0.0 { t } else { 28.0 }, if b > 0.0 { b } else { 16.0 })
+        };
         #[cfg(target_os = "android")]
         egui::Panel::top("android-safe-top")
-            .exact_size(28.0)
+            .exact_size(safe_top)
             .resizable(false)
             .show_separator_line(false)
             .frame(egui::Frame::new().fill(p.bg))
@@ -2067,17 +2086,24 @@ impl eframe::App for App {
             #[cfg(target_os = "android")]
             egui::Panel::bottom("android-nav")
                 .resizable(false)
-                .show_separator_line(false)
-                .frame(Frame::new().fill(p.panel).inner_margin(Margin { left: 8, right: 8, top: 6, bottom: 16 }))
+                .show_separator_line(true)
+                .frame(Frame::new().fill(p.panel).inner_margin(Margin {
+                    left: 8,
+                    right: 8,
+                    top: 4,
+                    bottom: (safe_bottom + 4.0).round() as i8,
+                }))
                 .show(root, |ui| self.android_nav_bar(ui));
 
-            // Zona jempol: thumb bar di-pin di bawah konten scroll (Android saja).
+            // Zona jempol hanya di tab remote; tab lain butuh ruang konten penuh.
             #[cfg(target_os = "android")]
-            egui::Panel::bottom("thumb-bar")
-                .resizable(false)
-                .show_separator_line(false)
-                .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 6, bottom: 6 }))
-                .show(root, |ui| self.thumb_bar(ui));
+            if self.tab == Tab::Overview {
+                egui::Panel::bottom("thumb-bar")
+                    .resizable(false)
+                    .show_separator_line(false)
+                    .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 4, bottom: 4 }))
+                    .show(root, |ui| self.thumb_bar(ui));
+            }
 
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(p.bg).inner_margin(Margin { left: 12, right: 12, top: 10, bottom: 8 }))
