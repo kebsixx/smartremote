@@ -737,8 +737,9 @@ impl App {
             ui.allocate_ui_with_layout(vec2(left_w, 0.0), Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(left_w);
                 card(ui, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_centered(|ui| {
                         ui.label(RichText::new(tr("Tema")).font(bold(14.0)).color(p.text));
+                        ui.add_space(6.0);
                         plus_badge(ui);
                     });
                     ui.add_space(4.0);
@@ -760,7 +761,8 @@ impl App {
                                 let (name, desc) = (tr(name), tr(desc));
                                 let pal = pal_at(i);
                                 let active = theme_index() == i;
-                                let (r, resp) = ui.allocate_exact_size(vec2(tw, 96.0), Sense::click());
+                                let card_h = if cfg!(target_os = "android") { 108.0 } else { 96.0 };
+                                let (r, resp) = ui.allocate_exact_size(vec2(tw, card_h), Sense::click());
                                 let painter = ui.painter().clone();
                                 let hov = resp.hovered();
                                 painter.rect_filled(r, CornerRadius::same(8), pal.bg);
@@ -794,12 +796,14 @@ impl App {
                                     painter.circle_filled(pos2(tile.left() + 8.0, tile.center().y), 3.0, dot);
                                     painter.rect_filled(Rect::from_min_size(pos2(tile.left() + 14.0, tile.center().y - 1.5), vec2(7.0, 3.0)), CornerRadius::same(1), pal.muted);
                                 }
-                                painter.text(pos2(r.left() + 10.0, r.top() + 65.0), Align2::LEFT_CENTER, name, bold(12.5), pal.text);
+                                let tp = painter.with_clip_rect(r.shrink2(vec2(8.0, 4.0)));
+                                tp.text(pos2(r.left() + 10.0, r.top() + 63.0), Align2::LEFT_CENTER, name, bold(12.5), pal.text);
                                 if active {
-                                    painter.circle_filled(pos2(r.right() - 14.0, r.top() + 65.0), 3.0, pal.accent);
-                                    painter.text(pos2(r.right() - 21.0, r.top() + 65.0), Align2::RIGHT_CENTER, tr("Dipakai"), font(10.5), pal.accent);
+                                    tp.circle_filled(pos2(r.right() - 14.0, r.top() + 63.0), 3.0, pal.accent);
+                                    tp.text(pos2(r.right() - 21.0, r.top() + 63.0), Align2::RIGHT_CENTER, tr("Dipakai"), font(10.5), pal.accent);
                                 }
-                                painter.text(pos2(r.left() + 10.0, r.top() + 82.0), Align2::LEFT_CENTER, desc, font(10.5), pal.muted);
+                                let desc_g = tp.layout(desc.to_string(), font(10.5), pal.muted, (r.width() - 20.0).max(40.0));
+                                tp.galley(pos2(r.left() + 10.0, r.top() + 74.0), desc_g, pal.muted);
                                 if resp.clicked() && !active {
                                     pick = Some(i);
                                 }

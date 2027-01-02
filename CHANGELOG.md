@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.14
+id: Memperbaiki tata letak bagian Tema di Pengaturan Android: judul "Tema" dan badge PLUS kini sejajar vertikal di tengah, serta deskripsi kartu tema kini dibungkus dan dipotong di dalam kartu sehingga tidak meluap ke kartu sebelahnya pada layar atau font lebih lebar.
+en: Fixed the Theme section layout in Android Settings: the "Theme" heading and PLUS badge are now vertically centered, and theme card descriptions wrap and clip inside the card bounds so they no longer overflow into adjacent cards on narrower or wider-font screens.
+
 ## 1.2.13
 id: Ikon aplikasi kini memakai Material Symbols Rounded (subset 44 glyph), menggantikan gambar manual lama. Sekalian perapihan spacing: field teks Android kini sejajar tinggi dengan tombol 48dp di Info TV (IP manual dan MAC), tombol "Nyalakan/Power on" tidak terpotong lagi, badge PLUS di Pengaturan tidak menabrak subjudul, dan kartu tema lebih lega dengan jarak antarbaris seragam.
 en: App icons now use Material Symbols Rounded (44-glyph subset), replacing the old hand-drawn set. Plus spacing polish: Android text fields now match the 48dp button height in TV info (manual IP and MAC rows), the "Power on" button is no longer clipped, the PLUS badge in Settings no longer touches the subtitle, and theme cards are roomier with uniform row gaps.
