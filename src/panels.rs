@@ -441,9 +441,10 @@ impl App {
                             ui.label(RichText::new(tr("PIN dari TV")).font(bold(13.0)).color(p.amber));
                             ui.label(RichText::new(tr("TV menampilkan kode PIN di layarnya. Ketik PIN di sini lalu kirim.")).font(font(11.5)).color(p.muted));
                             ui.add_space(4.0);
-                            ui.horizontal(|ui| {
-                                let w = ui.available_width();
-                                input_frame(ui, w - 112.0, |ui| {
+                            let w = ui.available_width();
+                            let mut submit_pin = false;
+                            if stacked {
+                                input_frame(ui, w, |ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut self.pin_input)
                                             .frame(egui::Frame::NONE)
@@ -453,16 +454,32 @@ impl App {
                                             .text_color(p.text),
                                     );
                                 });
-                                if btn(ui, vec2(104.0, 34.0), "Kirim PIN", Some("send"), Kind::Accent).clicked() {
-                                    let pin = self.pin_input.trim().to_string();
-                                    if pin.is_empty() {
-                                        self.toast_msg("Ketik PIN yang tampil di TV dulu.");
-                                    } else {
-                                        self.do_cmd(Cmd::PairPin(pin));
-                                        self.toast_msg("PIN dikirim ke TV.");
-                                    }
+                                ui.add_space(8.0);
+                                submit_pin = btn(ui, vec2(w, 34.0), "Kirim PIN", Some("send"), Kind::Accent).clicked();
+                            } else {
+                                ui.horizontal(|ui| {
+                                    input_frame(ui, w - 112.0, |ui| {
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut self.pin_input)
+                                                .frame(egui::Frame::NONE)
+                                                .hint_text(RichText::new(tr("PIN")).color(p.dim))
+                                                .desired_width(f32::INFINITY)
+                                                .font(bold(14.0))
+                                                .text_color(p.text),
+                                        );
+                                    });
+                                    submit_pin = btn(ui, vec2(104.0, 34.0), "Kirim PIN", Some("send"), Kind::Accent).clicked();
+                                });
+                            }
+                            if submit_pin {
+                                let pin = self.pin_input.trim().to_string();
+                                if pin.is_empty() {
+                                    self.toast_msg("Ketik PIN yang tampil di TV dulu.");
+                                } else {
+                                    self.do_cmd(Cmd::PairPin(pin));
+                                    self.toast_msg("PIN dikirim ke TV.");
                                 }
-                            });
+                            }
                         });
                         ui.add_space(8.0);
                     }
@@ -535,8 +552,10 @@ impl App {
                     ui.label(RichText::new(tr("Atau isi alamat IP TV secara manual")).font(font(11.5)).color(p.dim));
                     ui.add_space(3.0);
                     let w = ui.available_width();
-                    ui.horizontal(|ui| {
-                        input_frame(ui, w - 116.0, |ui| {
+                    if stacked {
+                        // Android/layar sempit: field penuh, tombol di baris sendiri
+                        // supaya label "Connect"/"Hubungkan" tidak terpotong.
+                        input_frame(ui, w, |ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut self.ip_input)
                                     .frame(egui::Frame::NONE)
@@ -546,12 +565,31 @@ impl App {
                                     .text_color(p.text),
                             );
                         });
-                        if btn(ui, vec2(108.0, 36.0), "Hubungkan", Some("link"), Kind::Key).clicked() {
+                        ui.add_space(8.0);
+                        if btn(ui, vec2(w, 36.0), "Hubungkan", Some("link"), Kind::Key).clicked() {
                             let ip = self.ip_input.trim().to_string();
                             let key = self.cfg.profiles.iter().find(|p2| p2.ip == ip).map(|p2| p2.client_key.clone()).unwrap_or_default();
                             self.connect_to(&ip, &key);
                         }
-                    });
+                    } else {
+                        ui.horizontal(|ui| {
+                            input_frame(ui, w - 116.0, |ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.ip_input)
+                                        .frame(egui::Frame::NONE)
+                                        .hint_text(RichText::new(tr("192.168.1.20")).color(p.dim))
+                                        .desired_width(f32::INFINITY)
+                                        .font(font(13.0))
+                                        .text_color(p.text),
+                                );
+                            });
+                            if btn(ui, vec2(108.0, 36.0), "Hubungkan", Some("link"), Kind::Key).clicked() {
+                                let ip = self.ip_input.trim().to_string();
+                                let key = self.cfg.profiles.iter().find(|p2| p2.ip == ip).map(|p2| p2.client_key.clone()).unwrap_or_default();
+                                self.connect_to(&ip, &key);
+                            }
+                        });
+                    }
 
                     let connected_like = !self.demo_on && matches!(self.status, Status::Connected | Status::Connecting(_) | Status::NeedPin);
                     if connected_like {
@@ -621,9 +659,9 @@ impl App {
                                 });
                             });
                             ui.add_space(6.0);
-                            ui.horizontal(|ui| {
-                                let w = ui.available_width();
-                                input_frame(ui, w - 104.0, |ui| {
+                            let w = ui.available_width();
+                            if stacked {
+                                input_frame(ui, w, |ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut mac)
                                             .frame(egui::Frame::NONE)
@@ -633,10 +671,27 @@ impl App {
                                             .text_color(p.text),
                                     );
                                 });
-                                if btn_enabled(ui, vec2(96.0, 32.0), "Nyalakan", Some("power"), Kind::Key, !mac.trim().is_empty()).clicked() {
+                                ui.add_space(8.0);
+                                if btn_enabled(ui, vec2(w, 36.0), "Nyalakan", Some("power"), Kind::Key, !mac.trim().is_empty()).clicked() {
                                     wake = Some((mac.trim().to_string(), prof.ip.clone()));
                                 }
-                            });
+                            } else {
+                                ui.horizontal(|ui| {
+                                    input_frame(ui, w - 104.0, |ui| {
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut mac)
+                                                .frame(egui::Frame::NONE)
+                                                .hint_text(RichText::new(tr("MAC, mis. AA:BB:CC:DD:EE:FF")).color(p.dim))
+                                                .desired_width(f32::INFINITY)
+                                                .font(font(11.0))
+                                                .text_color(p.text),
+                                        );
+                                    });
+                                    if btn_enabled(ui, vec2(96.0, 32.0), "Nyalakan", Some("power"), Kind::Key, !mac.trim().is_empty()).clicked() {
+                                        wake = Some((mac.trim().to_string(), prof.ip.clone()));
+                                    }
+                                });
+                            }
                         });
                         if mac != prof.mac {
                             mac_edit = Some((i, mac));

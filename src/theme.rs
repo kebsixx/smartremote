@@ -619,7 +619,7 @@ pub fn slider(ui: &mut Ui, width: f32, value: f32, enabled: bool) -> Option<f32>
 pub fn draw_icon(p: &Painter, name: &str, c: Pos2, s: f32, col: Color32) {
     let ch = match name {
         "apps" => '\u{E5C3}',
-        "back" => '\u{E5C4}',
+        "back" => '\u{E15E}',
         "backspace" => '\u{E14A}',
         "bolt" => '\u{EA0B}',
         "check" => '\u{E5CA}',

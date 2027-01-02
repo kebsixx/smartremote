@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.15
+id: Ikon Back kini memakai Material Symbols "reply" (panah balik). Di layar sempit/Android, field IP manual + tombol Hubungkan dan field MAC + tombol Nyalakan kini tersusun vertikal (field penuh di atas, tombol selebar penuh di bawah) jadi tidak ada lagi celah dan label tombol tidak terpotong.
+en: Back icon now uses Material Symbols "reply" (curved return arrow). On narrow/Android screens, the manual IP field + Connect button and the MAC field + Power on button now stack vertically (full-width field above, full-width button below) so there is no awkward gap and button labels are never clipped.
+
 ## 1.2.14
 id: Memperbaiki tata letak bagian Tema di Pengaturan Android: judul "Tema" dan badge PLUS kini sejajar vertikal di tengah, serta deskripsi kartu tema kini dibungkus dan dipotong di dalam kartu sehingga tidak meluap ke kartu sebelahnya pada layar atau font lebih lebar.
 en: Fixed the Theme section layout in Android Settings: the "Theme" heading and PLUS badge are now vertically centered, and theme card descriptions wrap and clip inside the card bounds so they no longer overflow into adjacent cards on narrower or wider-font screens.
