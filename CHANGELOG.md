@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.13
+id: Ikon aplikasi kini memakai Material Symbols Rounded (subset 44 glyph), menggantikan gambar manual lama. Sekalian perapihan spacing: field teks Android kini sejajar tinggi dengan tombol 48dp di Info TV (IP manual dan MAC), tombol "Nyalakan/Power on" tidak terpotong lagi, badge PLUS di Pengaturan tidak menabrak subjudul, dan kartu tema lebih lega dengan jarak antarbaris seragam.
+en: App icons now use Material Symbols Rounded (44-glyph subset), replacing the old hand-drawn set. Plus spacing polish: Android text fields now match the 48dp button height in TV info (manual IP and MAC rows), the "Power on" button is no longer clipped, the PLUS badge in Settings no longer touches the subtitle, and theme cards are roomier with uniform row gaps.
+
 ## 1.2.12
 id: Di Android, tab Ringkasan kini bisa digeser kiri/kanan untuk berganti mode WiFi ↔ Inframerah; tombol WiFi/Inframerah menjadi pill bersegmen dengan indikator yang bergeser. Geser dari slider volume tidak memicu pergantian mode.
 en: On Android, the Overview tab can now be swiped left/right to switch between WiFi and Infrared modes; the WiFi/Inframerah toggle is now a segmented pill with a sliding indicator. Swiping from the volume slider does not switch modes.

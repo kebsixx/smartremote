@@ -246,6 +246,18 @@ pub fn install_fonts(ctx: &egui::Context) {
             }
         }
     }
+    // Material Symbols Rounded subset (44 glyph yang dipakai), embedded
+    // supaya ikon selalu tersedia di semua platform. Lisensi: Apache 2.0,
+    // lihat assets/material-symbols-rounded-LICENSE.txt.
+    fonts.font_data.insert(
+        "material_symbols".to_string(),
+        std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
+            "../assets/material-symbols-rounded.ttf"
+        ))),
+    );
+    fonts
+        .families
+        .insert(FontFamily::Name("material".into()), vec!["material_symbols".to_string()]);
     ctx.set_fonts(fonts);
 }
 
@@ -359,11 +371,14 @@ pub fn inset<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 pub fn input_frame<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
     let p = c();
+    // Android: margin vertikal besar supaya tinggi field ≈48dp, sejajar
+    // dengan tombol btn() di baris yang sama dan jadi target sentuh.
+    let my = if cfg!(target_os = "android") { 15 } else { 7 };
     egui::Frame::new()
         .fill(p.field)
         .corner_radius(CornerRadius::same(7))
         .stroke(Stroke::new(1.0, p.line))
-        .inner_margin(egui::Margin::symmetric(10, 7))
+        .inner_margin(egui::Margin::symmetric(10, my))
         .show(ui, |ui| {
             ui.set_width((width - 22.0).max(0.0));
             add(ui)
@@ -598,217 +613,63 @@ pub fn slider(ui: &mut Ui, width: f32, value: f32, enabled: bool) -> Option<f32>
 
 // ---------- icons ----------
 
-fn pt(c: Pos2, s: f32, x: f32, y: f32) -> Pos2 {
-    c + vec2(x * s, y * s)
-}
-fn poly(p: &Painter, c: Pos2, s: f32, pts: &[(f32, f32)], color: Color32) {
-    let v: Vec<Pos2> = pts.iter().map(|(x, y)| pt(c, s, *x, *y)).collect();
-    p.add(Shape::convex_polygon(v, color, Stroke::NONE));
-}
-fn pline(p: &Painter, c: Pos2, s: f32, pts: &[(f32, f32)], w: f32, color: Color32) {
-    let v: Vec<Pos2> = pts.iter().map(|(x, y)| pt(c, s, *x, *y)).collect();
-    // Sudut ikon dibulatkan dengan titik di tiap sambungan.
-    for q in &v {
-        p.circle_filled(*q, w / 2.0, color);
-    }
-    p.add(Shape::line(v, Stroke::new(w, color)));
-}
-
-pub fn arc(p: &Painter, c: Pos2, r: f32, a0: f32, a1: f32, w: f32, color: Color32) {
-    let n = ((a1 - a0).abs() * 9.0).max(6.0) as usize;
-    let pts: Vec<Pos2> = (0..=n)
-        .map(|i| {
-            let a = a0 + (a1 - a0) * i as f32 / n as f32;
-            c + vec2(a.cos(), a.sin()) * r
-        })
-        .collect();
-    p.add(Shape::line(pts, Stroke::new(w, color)));
-}
-fn rrect(p: &Painter, c: Pos2, s: f32, w: f32, h: f32, stroke: f32, color: Color32) {
-    let r = Rect::from_center_size(c, vec2(w * s, h * s));
-    p.rect_stroke(r, CornerRadius::same(((s * 0.16) as u8).max(2)), Stroke::new(stroke, color), StrokeKind::Inside);
-}
-
+// Ikon dari Material Symbols Rounded (subset di
+// assets/material-symbols-rounded.ttf), digambar sebagai glyph font
+// family "material". Nama internal lama tetap dipakai pemanggil.
 pub fn draw_icon(p: &Painter, name: &str, c: Pos2, s: f32, col: Color32) {
-    let w = (s * 0.085).clamp(1.4, 2.5);
-    match name {
-        "power" => {
-            arc(p, c, s * 0.34, -std::f32::consts::FRAC_PI_2 + 0.72, std::f32::consts::PI * 1.5 - 0.72, w, col);
-            p.line_segment([pt(c, s, 0.0, -0.42), pt(c, s, 0.0, -0.06)], Stroke::new(w, col));
-        }
-        "plus" => {
-            p.line_segment([pt(c, s, -0.32, 0.0), pt(c, s, 0.32, 0.0)], Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.0, -0.32), pt(c, s, 0.0, 0.32)], Stroke::new(w, col));
-        }
-        "minus" => {
-            p.line_segment([pt(c, s, -0.32, 0.0), pt(c, s, 0.32, 0.0)], Stroke::new(w, col));
-        }
-        "chev_up" => pline(p, c, s, &[(-0.3, 0.14), (0.0, -0.16), (0.3, 0.14)], w, col),
-        "chev_down" => pline(p, c, s, &[(-0.3, -0.14), (0.0, 0.16), (0.3, -0.14)], w, col),
-        "chev_left" => pline(p, c, s, &[(0.14, -0.3), (-0.16, 0.0), (0.14, 0.3)], w, col),
-        "chev_right" => pline(p, c, s, &[(-0.14, -0.3), (0.16, 0.0), (-0.14, 0.3)], w, col),
-        "up" => poly(p, c, s, &[(0.0, -0.34), (0.32, 0.22), (-0.32, 0.22)], col),
-        "down" => poly(p, c, s, &[(0.0, 0.34), (0.32, -0.22), (-0.32, -0.22)], col),
-        "left" => poly(p, c, s, &[(-0.34, 0.0), (0.22, -0.32), (0.22, 0.32)], col),
-        "right" => poly(p, c, s, &[(0.34, 0.0), (-0.22, -0.32), (-0.22, 0.32)], col),
-        "home" => {
-            pline(p, c, s, &[(-0.36, -0.02), (0.0, -0.36), (0.36, -0.02)], w, col);
-            pline(p, c, s, &[(-0.27, -0.06), (-0.27, 0.3), (0.27, 0.3), (0.27, -0.06)], w, col);
-            pline(p, c, s, &[(-0.07, 0.3), (-0.07, 0.08), (0.07, 0.08), (0.07, 0.3)], w, col);
-        }
-        "back" => {
-            pline(p, c, s, &[(0.16, -0.26), (-0.2, 0.0), (0.16, 0.26)], w, col);
-            p.line_segment([pt(c, s, -0.2, 0.0), pt(c, s, 0.34, 0.0)], Stroke::new(w, col));
-        }
-        "exit" | "x" => {
-            p.line_segment([pt(c, s, -0.26, -0.26), pt(c, s, 0.26, 0.26)], Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.26, -0.26), pt(c, s, -0.26, 0.26)], Stroke::new(w, col));
-        }
-        "play" => poly(p, c, s, &[(0.32, 0.0), (-0.24, -0.3), (-0.24, 0.3)], col),
-        "pause" => {
-            for x in [-0.16, 0.16] {
-                let r = Rect::from_center_size(pt(c, s, x, 0.0), vec2(s * 0.15, s * 0.62));
-                p.rect_filled(r, CornerRadius::same(2), col);
-            }
-        }
-        "stop" => {
-            let r = Rect::from_center_size(c, vec2(s * 0.5, s * 0.5));
-            p.rect_filled(r, CornerRadius::same(3), col);
-        }
-        "rew" => {
-            for x in [-0.2, 0.08] {
-                let tri = [(x - 0.2, 0.0), (x + 0.2, -0.28), (x + 0.2, 0.28)];
-                poly(p, c, s, &tri, col);
-            }
-        }
-        "ff" => {
-            for x in [0.2, -0.08] {
-                let tri = [(x + 0.2, 0.0), (x - 0.2, -0.28), (x - 0.2, 0.28)];
-                poly(p, c, s, &tri, col);
-            }
-        }
-        "info" => {
-            p.circle_stroke(c, s * 0.34, Stroke::new(w, col));
-            p.circle_filled(pt(c, s, 0.0, -0.17), w * 0.9, col);
-            p.line_segment([pt(c, s, 0.0, -0.05), pt(c, s, 0.0, 0.18)], Stroke::new(w, col));
-        }
-        "list" => {
-            for y in [-0.22, 0.0, 0.22] {
-                p.line_segment([pt(c, s, -0.32, y), pt(c, s, -0.16, y)], Stroke::new(w, col));
-                p.line_segment([pt(c, s, -0.06, y), pt(c, s, 0.32, y)], Stroke::new(w, col));
-            }
-        }
-        "macro" => {
-            poly(p, c, s, &[(-0.32, -0.3), (-0.08, -0.19), (-0.32, -0.08)], col);
-            for y in [-0.19, 0.08, 0.3] {
-                p.line_segment([pt(c, s, 0.02, y), pt(c, s, 0.32, y)], Stroke::new(w, col));
-            }
-        }
-        "star" | "star_fill" => {
-            let mut pts = Vec::new();
-            for i in 0..10 {
-                let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 5.0;
-                let r = if i % 2 == 0 { 0.4 } else { 0.17 };
-                pts.push(pt(c, s, a.cos() * r, a.sin() * r));
-            }
-            if name == "star_fill" {
-                p.add(Shape::convex_polygon(pts, col, Stroke::new(w * 0.8, col)));
-            } else {
-                p.add(Shape::closed_line(pts, Stroke::new(w, col)));
-            }
-        }
-        "search" => {
-            p.circle_stroke(pt(c, s, -0.08, -0.08), s * 0.24, Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.1, 0.1), pt(c, s, 0.34, 0.34)], Stroke::new(w, col));
-        }
-        "refresh" => {
-            arc(p, c, s * 0.32, -2.4, 2.2, w, col);
-            poly(p, c, s, &[(0.12, -0.34), (0.36, -0.2), (0.1, -0.08)], col);
-        }
-        "trash" => {
-            p.line_segment([pt(c, s, -0.34, -0.26), pt(c, s, 0.34, -0.26)], Stroke::new(w, col));
-            pline(p, c, s, &[(-0.22, -0.26), (-0.18, 0.34), (0.18, 0.34), (0.22, -0.26)], w, col);
-            pline(p, c, s, &[(-0.08, -0.26), (-0.06, -0.38), (0.06, -0.38), (0.08, -0.26)], w, col);
-        }
-        "check" => pline(p, c, s, &[(-0.34, 0.02), (-0.1, 0.28), (0.36, -0.26)], w + 0.4, col),
-        "cursor" => poly(p, c, s, &[(-0.24, -0.34), (-0.24, 0.24), (-0.06, 0.1), (0.08, 0.36), (0.2, 0.3), (0.06, 0.05), (0.3, 0.02)], col),
-        "keyboard" => {
-            rrect(p, c, s, 0.8, 0.52, w, col);
-            for x in [-0.24, -0.08, 0.08, 0.24] {
-                p.circle_filled(pt(c, s, x, -0.08), w * 0.75, col);
-            }
-            p.line_segment([pt(c, s, -0.14, 0.12), pt(c, s, 0.14, 0.12)], Stroke::new(w, col));
-        }
-        "touchpad" => {
-            rrect(p, c, s, 0.56, 0.8, w, col);
-            p.line_segment([pt(c, s, -0.28, 0.14), pt(c, s, 0.28, 0.14)], Stroke::new(w * 0.8, col));
-        }
-        "apps" => {
-            for (x, y) in [(-0.24, -0.24), (0.24, -0.24), (-0.24, 0.24), (0.24, 0.24)] {
-                let r = Rect::from_center_size(pt(c, s, x, y), vec2(s * 0.24, s * 0.24));
-                p.rect_filled(r, CornerRadius::same(2), col);
-            }
-        }
-        "bolt" => poly(p, c, s, &[(0.1, -0.4), (-0.24, 0.06), (-0.02, 0.06), (-0.1, 0.4), (0.24, -0.08), (0.02, -0.08)], col),
-        "tv" => {
-            rrect(p, c, s, 0.84, 0.56, w, col);
-            p.line_segment([pt(c, s, -0.14, 0.4), pt(c, s, 0.14, 0.4)], Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.0, 0.26), pt(c, s, 0.0, 0.4)], Stroke::new(w, col));
-        }
-        "sliders" => {
-            for (y, x) in [(-0.2, -0.12), (0.0, 0.14), (0.2, -0.04)] {
-                p.line_segment([pt(c, s, -0.34, y), pt(c, s, 0.34, y)], Stroke::new(w, col));
-                p.circle_filled(pt(c, s, x, y), w * 1.6, col);
-            }
-        }
-        "volume" => {
-            poly(p, c, s, &[(-0.36, -0.12), (-0.2, -0.12), (0.02, -0.3), (0.02, 0.3), (-0.2, 0.12), (-0.36, 0.12)], col);
-            arc(p, c, s * 0.2, -0.7, 0.7, w, col);
-            arc(p, c, s * 0.34, -0.7, 0.7, w, col);
-        }
-        "mute" => {
-            poly(p, c, s, &[(-0.36, -0.12), (-0.2, -0.12), (0.02, -0.3), (0.02, 0.3), (-0.2, 0.12), (-0.36, 0.12)], col);
-            p.line_segment([pt(c, s, 0.14, -0.14), pt(c, s, 0.38, 0.14)], Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.38, -0.14), pt(c, s, 0.14, 0.14)], Stroke::new(w, col));
-        }
-        "remote" => {
-            rrect(p, c, s, 0.44, 0.86, w, col);
-            p.circle_filled(pt(c, s, 0.0, -0.2), w * 1.1, col);
-            p.circle_filled(pt(c, s, 0.0, 0.06), w * 0.85, col);
-            p.circle_filled(pt(c, s, 0.0, 0.26), w * 0.85, col);
-        }
-        "send" => poly(p, c, s, &[(0.38, 0.0), (-0.3, -0.3), (-0.12, 0.0), (-0.3, 0.3)], col),
-        "enter" => {
-            pline(p, c, s, &[(0.24, -0.26), (0.24, 0.06), (-0.22, 0.06)], w, col);
-            pline(p, c, s, &[(-0.06, -0.1), (-0.24, 0.06), (-0.06, 0.22)], w, col);
-        }
-        "backspace" => {
-            pline(p, c, s, &[(-0.4, 0.0), (-0.18, -0.26), (0.36, -0.26), (0.36, 0.26), (-0.18, 0.26), (-0.4, 0.0)], w, col);
-            p.line_segment([pt(c, s, -0.02, -0.1), pt(c, s, 0.18, 0.1)], Stroke::new(w, col));
-            p.line_segment([pt(c, s, 0.18, -0.1), pt(c, s, -0.02, 0.1)], Stroke::new(w, col));
-        }
-        "wifi" => {
-            for (r, a) in [(0.36, 1.05), (0.24, 1.05)] {
-                arc(p, c + vec2(0.0, s * 0.2), s * r, -std::f32::consts::FRAC_PI_2 - a, -std::f32::consts::FRAC_PI_2 + a, w, col);
-            }
-            p.circle_filled(pt(c, s, 0.0, 0.24), w * 1.2, col);
-        }
-        "link" => {
-            p.circle_stroke(pt(c, s, -0.16, 0.0), s * 0.2, Stroke::new(w, col));
-            p.circle_stroke(pt(c, s, 0.16, 0.0), s * 0.2, Stroke::new(w, col));
-            p.line_segment([pt(c, s, -0.04, 0.0), pt(c, s, 0.04, 0.0)], Stroke::new(w, col));
-        }
-        "palette" => {
-            p.circle_stroke(c, s * 0.34, Stroke::new(w, col));
-            for (x, y) in [(-0.14, -0.1), (0.06, -0.18), (0.16, 0.02), (-0.04, 0.14)] {
-                p.circle_filled(pt(c, s, x, y), w * 1.1, col);
-            }
-        }
-        _ => {
-            p.circle_stroke(c, s * 0.3, Stroke::new(w, col));
-        }
-    }
+    let ch = match name {
+        "apps" => '\u{E5C3}',
+        "back" => '\u{E5C4}',
+        "backspace" => '\u{E14A}',
+        "bolt" => '\u{EA0B}',
+        "check" => '\u{E5CA}',
+        "chev_down" => '\u{E5CF}',
+        "chev_left" => '\u{E408}',
+        "chev_right" => '\u{E409}',
+        "chev_up" => '\u{E5CE}',
+        "cursor" => '\u{F718}',
+        "down" => '\u{E313}',
+        "dpad" => '\u{E074}',
+        "enter" => '\u{E31B}',
+        "exit" => '\u{E14C}',
+        "ff" => '\u{E01F}',
+        "home" => '\u{E88A}',
+        "info" => '\u{E88E}',
+        "keyboard" => '\u{E312}',
+        "left" => '\u{E314}',
+        "link" => '\u{E157}',
+        "list" => '\u{E896}',
+        "macro" => '\u{E05F}',
+        "minus" => '\u{E15B}',
+        "mute" => '\u{E04F}',
+        "palette" => '\u{E3B7}',
+        "pause" => '\u{E034}',
+        "play" => '\u{E037}',
+        "plus" => '\u{E145}',
+        "power" => '\u{E8AC}',
+        "refresh" => '\u{E5D5}',
+        "remote" => '\u{E83E}',
+        "rew" => '\u{E020}',
+        "right" => '\u{E315}',
+        "search" => '\u{E8B6}',
+        "send" => '\u{E163}',
+        "sliders" => '\u{E429}',
+        "star" => '\u{E838}',
+        "star_fill" => '\u{E838}',
+        "stop" => '\u{E047}',
+        "touchpad" => '\u{F4C7}',
+        "trash" => '\u{E872}',
+        "tv" => '\u{E333}',
+        "up" => '\u{E316}',
+        "volume" => '\u{E050}',
+        "wifi" => '\u{E63E}',
+        "x" => '\u{E14C}',
+        _ => return,
+    };
+    let galley = p.layout_no_wrap(ch.to_string(), FontId::new(s * 1.15, FontFamily::Name("material".into())), col);
+    p.galley(c - galley.size() / 2.0, galley, col);
 }
+
 
 pub fn draw_logo(p: &Painter, c: Pos2, tile: Color32, glyph: Color32) {
     let r = Rect::from_center_size(c, vec2(34.0, 34.0));

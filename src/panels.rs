@@ -623,7 +623,7 @@ impl App {
                             ui.add_space(6.0);
                             ui.horizontal(|ui| {
                                 let w = ui.available_width();
-                                input_frame(ui, w - 92.0, |ui| {
+                                input_frame(ui, w - 104.0, |ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut mac)
                                             .frame(egui::Frame::NONE)
@@ -633,7 +633,7 @@ impl App {
                                             .text_color(p.text),
                                     );
                                 });
-                                if btn_enabled(ui, vec2(84.0, 32.0), "Nyalakan", Some("power"), Kind::Key, !mac.trim().is_empty()).clicked() {
+                                if btn_enabled(ui, vec2(96.0, 32.0), "Nyalakan", Some("power"), Kind::Key, !mac.trim().is_empty()).clicked() {
                                     wake = Some((mac.trim().to_string(), prof.ip.clone()));
                                 }
                             });
@@ -741,9 +741,10 @@ impl App {
                         ui.label(RichText::new(tr("Tema")).font(bold(14.0)).color(p.text));
                         plus_badge(ui);
                     });
+                    ui.add_space(4.0);
                     ui.label(RichText::new(tr("Lima tema lengkap; warna teks dan tombol ikut menyesuaikan.")).font(font(11.5)).color(p.muted));
                     ui.add_space(12.0);
-                    let gap_t = 10.0;
+                    let gap_t = 12.0;
                     let w = ui.available_width();
                     let tw = (w - gap_t) / 2.0;
                     let mut pick: Option<usize> = None;
@@ -759,7 +760,7 @@ impl App {
                                 let (name, desc) = (tr(name), tr(desc));
                                 let pal = pal_at(i);
                                 let active = theme_index() == i;
-                                let (r, resp) = ui.allocate_exact_size(vec2(tw, 88.0), Sense::click());
+                                let (r, resp) = ui.allocate_exact_size(vec2(tw, 96.0), Sense::click());
                                 let painter = ui.painter().clone();
                                 let hov = resp.hovered();
                                 painter.rect_filled(r, CornerRadius::same(8), pal.bg);
@@ -793,12 +794,12 @@ impl App {
                                     painter.circle_filled(pos2(tile.left() + 8.0, tile.center().y), 3.0, dot);
                                     painter.rect_filled(Rect::from_min_size(pos2(tile.left() + 14.0, tile.center().y - 1.5), vec2(7.0, 3.0)), CornerRadius::same(1), pal.muted);
                                 }
-                                painter.text(pos2(r.left() + 10.0, r.top() + 61.0), Align2::LEFT_CENTER, name, bold(12.5), pal.text);
+                                painter.text(pos2(r.left() + 10.0, r.top() + 65.0), Align2::LEFT_CENTER, name, bold(12.5), pal.text);
                                 if active {
-                                    painter.circle_filled(pos2(r.right() - 14.0, r.top() + 61.0), 3.0, pal.accent);
-                                    painter.text(pos2(r.right() - 21.0, r.top() + 61.0), Align2::RIGHT_CENTER, tr("Dipakai"), font(10.5), pal.accent);
+                                    painter.circle_filled(pos2(r.right() - 14.0, r.top() + 65.0), 3.0, pal.accent);
+                                    painter.text(pos2(r.right() - 21.0, r.top() + 65.0), Align2::RIGHT_CENTER, tr("Dipakai"), font(10.5), pal.accent);
                                 }
-                                painter.text(pos2(r.left() + 10.0, r.top() + 77.0), Align2::LEFT_CENTER, desc, font(10.5), pal.muted);
+                                painter.text(pos2(r.left() + 10.0, r.top() + 82.0), Align2::LEFT_CENTER, desc, font(10.5), pal.muted);
                                 if resp.clicked() && !active {
                                     pick = Some(i);
                                 }
