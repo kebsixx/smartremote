@@ -586,7 +586,13 @@ pub fn slider(ui: &mut Ui, width: f32, value: f32, enabled: bool) -> Option<f32>
     let h = if cfg!(target_os = "android") { 48.0 } else { 26.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(width, h), if enabled { Sense::click_and_drag() } else { Sense::hover() });
     let p = ui.painter();
-    let track = Rect::from_min_max(pos2(rect.left(), rect.center().y - 2.0), pos2(rect.right(), rect.center().y + 2.0));
+    // Sisakan ruang sebesar jari-jari knob di kiri/kanan trek supaya
+    // bulatan tidak menempel tombol minus/plus saat nilai 0 atau 100.
+    let knob_r = 10.0;
+    let track = Rect::from_min_max(
+        pos2(rect.left() + knob_r, rect.center().y - 2.0),
+        pos2(rect.right() - knob_r, rect.center().y + 2.0),
+    );
     let frac = (value / 100.0).clamp(0.0, 1.0);
     p.rect_filled(track, CornerRadius::same(2), pal.hover);
     if frac > 0.0 {
@@ -600,7 +606,7 @@ pub fn slider(ui: &mut Ui, width: f32, value: f32, enabled: bool) -> Option<f32>
     }
     let kx = track.left() + track.width() * frac;
     let kc = pos2(kx, rect.center().y);
-    p.circle_filled(kc, 10.0, pal.accent_soft);
+    p.circle_filled(kc, knob_r, pal.accent_soft);
     p.circle_filled(kc, 7.0, if enabled { pal.text } else { pal.dim });
     if enabled && (resp.dragged() || resp.clicked()) {
         if let Some(pos) = resp.interact_pointer_pos() {
@@ -649,6 +655,7 @@ pub fn draw_icon(p: &Painter, name: &str, c: Pos2, s: f32, col: Color32) {
         "power" => '\u{E8AC}',
         "refresh" => '\u{E5D5}',
         "remote" => '\u{E83E}',
+        "ir" => '\u{E51E}',
         "rew" => '\u{E020}',
         "right" => '\u{E315}',
         "search" => '\u{E8B6}',

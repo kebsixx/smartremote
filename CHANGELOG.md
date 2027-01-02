@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.16
+id: Slider volume tidak lagi mepet: knob di ujung 0/100 diberi ruang di kiri-kanan trek dan jarak antarkontrol di HP ditambah. Ikon segmented WiFi/Inframerah kini pakai ikon WiFi untuk WiFi dan ikon sensor (sinyal IR) untuk Inframerah.
+en: Volume slider breathing room: the knob at 0/100 no longer hugs the minus/plus buttons (end padding on the track) and spacing between controls on phones is wider. The WiFi/Infrared segmented toggle now uses the WiFi icon for WiFi and a sensor icon (IR signal) for Infrared.
+
 ## 1.2.15
 id: Ikon Back kini memakai Material Symbols "reply" (panah balik). Di layar sempit/Android, field IP manual + tombol Hubungkan dan field MAC + tombol Nyalakan kini tersusun vertikal (field penuh di atas, tombol selebar penuh di bawah) jadi tidak ada lagi celah dan label tombol tidak terpotong.
 en: Back icon now uses Material Symbols "reply" (curved return arrow). On narrow/Android screens, the manual IP field + Connect button and the MAC field + Power on button now stack vertically (full-width field above, full-width button below) so there is no awkward gap and button labels are never clipped.

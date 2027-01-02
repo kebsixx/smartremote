@@ -1666,7 +1666,7 @@ impl App {
             let painter = ui.painter();
             painter.rect_filled(rect, CornerRadius::same((h / 2.0) as u8), p.field);
             painter.rect_filled(pill, CornerRadius::same(((h - pad * 2.0) / 2.0) as u8), p.accent_soft);
-            for (idx, (icon, label)) in [("remote", "WiFi"), ("bolt", "Inframerah")].into_iter().enumerate() {
+            for (idx, (icon, label)) in [("wifi", "WiFi"), ("ir", "Inframerah")].into_iter().enumerate() {
                 let active = (idx == 1) == self.show_ir;
                 let col = if active { p.text } else { p.muted };
                 let cx = rect.left() + pad + half * (idx as f32 + 0.5);
@@ -1690,10 +1690,10 @@ impl App {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let tw = (w - 8.0) / 2.0;
-            if btn(ui, vec2(tw, 38.0), "WiFi", Some("remote"), if self.show_ir { Kind::Soft } else { Kind::Tonal }).clicked() {
+            if btn(ui, vec2(tw, 38.0), "WiFi", Some("wifi"), if self.show_ir { Kind::Soft } else { Kind::Tonal }).clicked() {
                 self.show_ir = false;
             }
-            if btn(ui, vec2(tw, 38.0), "Inframerah", Some("bolt"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
+            if btn(ui, vec2(tw, 38.0), "Inframerah", Some("ir"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
                 self.show_ir = true;
             }
         });
@@ -1709,8 +1709,8 @@ impl App {
             ui.painter().text(pos2(rect.left(), rect.center().y), Align2::LEFT_CENTER, tr("Volume"), bold(14.0), p.text);
             let vtxt = if self.muted { tr("Bisu").to_string() } else { format!("{}", self.volume) };
             ui.painter().text(pos2(rect.right(), rect.center().y), Align2::RIGHT_CENTER, vtxt, display(20.0), if self.muted { p.danger } else { p.text });
-            ui.add_space(2.0);
-            let gap = 6.0;
+            ui.add_space(4.0);
+            let gap = if cfg!(target_os = "android") { 8.0 } else { 6.0 };
             let side = if cfg!(target_os = "android") { 48.0 } else { 34.0 };
             let slider_w = (w - side * 3.0 - gap * 3.0).max(60.0);
             ui.horizontal(|ui| {
