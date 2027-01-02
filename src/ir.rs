@@ -333,6 +333,31 @@ impl App {
     }
 }
 
+/// Deteksi swipe horizontal untuk ganti mode WiFi (false) ↔ Inframerah (true).
+pub(crate) fn swipe_target(
+    current_ir: bool,
+    origin: eframe::egui::Pos2,
+    end: eframe::egui::Pos2,
+    area: Rect,
+    blocked: Option<Rect>,
+) -> Option<bool> {
+    if !area.contains(origin) || blocked.is_some_and(|r| r.contains(origin)) {
+        return None;
+    }
+    let dx = end.x - origin.x;
+    let dy = end.y - origin.y;
+    if dx.abs() < 56.0 || dx.abs() <= dy.abs() * 1.5 {
+        return None;
+    }
+    if dx < 0.0 && !current_ir {
+        Some(true)
+    } else if dx > 0.0 && current_ir {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,5 +371,25 @@ mod tests {
         assert_eq!(&p[2..6], &[560, 560, 560, 560]);
         assert_eq!(&p[6..8], &[560, 1690]);
         assert_eq!(*p.last().unwrap(), 560);
+    }
+
+    #[test]
+    fn swipe_switches_transport_without_blocking_scroll_or_slider() {
+        let area = Rect::from_min_max(pos2(0.0, 0.0), pos2(360.0, 700.0));
+        let slider = Some(Rect::from_min_max(pos2(60.0, 160.0), pos2(240.0, 210.0)));
+        // Swipe kiri dari WiFi -> IR
+        assert_eq!(swipe_target(false, pos2(280.0, 400.0), pos2(120.0, 410.0), area, slider), Some(true));
+        // Swipe kanan dari IR -> WiFi
+        assert_eq!(swipe_target(true, pos2(100.0, 400.0), pos2(260.0, 415.0), area, slider), Some(false));
+        // Swipe kanan saat sudah WiFi -> tidak berubah
+        assert_eq!(swipe_target(false, pos2(100.0, 400.0), pos2(260.0, 400.0), area, slider), None);
+        // Scroll vertikal -> diabaikan
+        assert_eq!(swipe_target(false, pos2(200.0, 400.0), pos2(160.0, 250.0), area, slider), None);
+        // Jarak terlalu pendek -> diabaikan
+        assert_eq!(swipe_target(false, pos2(200.0, 400.0), pos2(170.0, 400.0), area, slider), None);
+        // Drag mulai dari slider volume -> diabaikan
+        assert_eq!(swipe_target(false, pos2(150.0, 180.0), pos2(30.0, 180.0), area, slider), None);
+        // Mulai di luar area Overview -> diabaikan
+        assert_eq!(swipe_target(false, pos2(200.0, 750.0), pos2(50.0, 750.0), area, slider), None);
     }
 }

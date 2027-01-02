@@ -158,6 +158,10 @@ pub struct App {
     pub(crate) update_error: Option<String>,
 
     pub(crate) show_ir: bool,
+    /// Titik awal sentuhan untuk deteksi swipe ganti mode (Android).
+    pub(crate) swipe_origin: Option<egui::Pos2>,
+    /// Rect slider volume terakhir, untuk mengecualikan drag volume dari swipe.
+    pub(crate) vol_rect: Option<Rect>,
     pub(crate) ir_has: Option<bool>,
     pub(crate) ir_diag: Option<String>,
     /// (berhasil, pesan) dari pengiriman IR terakhir.
@@ -239,6 +243,8 @@ impl App {
             update_current: false,
             update_error: None,
             show_ir: false,
+            swipe_origin: None,
+            vol_rect: None,
             ir_has: None,
             ir_diag: None,
             ir_note: None,
@@ -1575,11 +1581,47 @@ impl App {
     // ---------- mode ringkas ----------
 
     fn compact_view(&mut self, ui: &mut Ui, ctx: &egui::Context) {
-        #[cfg(target_os = "android")]
-        let _ = ctx;
         let p = *c();
         let w = ui.available_width();
         let mut pressed: Option<String> = None;
+
+        #[cfg(target_os = "android")]
+        {
+            let blocked: Option<Rect> = if self.show_ir { None } else { self.vol_rect };
+            let area = ui.clip_rect();
+            // Baca event PointerButton mentah: press+release bisa tiba
+            // dalam satu frame (egui sudah menghapus press_origin saat
+            // itu), jadi hanya i.events yang selalu lengkap.
+            let (press_pos, release_pos, drag_origin, down) = ctx.input(|i| {
+                let mut press = None;
+                let mut release = None;
+                for e in &i.events {
+                    match e {
+                        egui::Event::PointerButton { pos, pressed: true, .. } if press.is_none() => {
+                            press = Some(*pos);
+                        }
+                        egui::Event::PointerButton { pos, pressed: false, .. } => {
+                            release = Some(*pos);
+                        }
+                        _ => {}
+                    }
+                }
+                (press, release, i.pointer.press_origin(), i.pointer.any_down())
+            });
+            if let Some(origin) = press_pos.or(drag_origin) {
+                self.swipe_origin = Some(origin);
+            }
+            if down {
+                ctx.request_repaint();
+            }
+            if let Some(end) = release_pos {
+                if let Some(origin) = self.swipe_origin.take() {
+                    if let Some(next_ir) = crate::ir::swipe_target(self.show_ir, origin, end, area, blocked) {
+                        self.show_ir = next_ir;
+                    }
+                }
+            }
+        }
 
         // header: nama TV, status, daya, dan tombol kembali ke mode normal
         let (hrect, _) = ui.allocate_exact_size(vec2(w, 48.0), Sense::hover());
@@ -1610,6 +1652,41 @@ impl App {
 
         // Transport: WiFi (webOS) atau Infrared.
         ui.add_space(8.0);
+        #[cfg(target_os = "android")]
+        {
+            let h = 48.0;
+            let pad = 4.0;
+            let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+            let t = ctx.animate_bool_responsive(egui::Id::new("transport_slide"), self.show_ir);
+            let half = (w - pad * 2.0) / 2.0;
+            let pill = Rect::from_min_size(
+                pos2(rect.left() + pad + t * half, rect.top() + pad),
+                vec2(half, h - pad * 2.0),
+            );
+            let painter = ui.painter();
+            painter.rect_filled(rect, CornerRadius::same((h / 2.0) as u8), p.field);
+            painter.rect_filled(pill, CornerRadius::same(((h - pad * 2.0) / 2.0) as u8), p.accent_soft);
+            for (idx, (icon, label)) in [("remote", "WiFi"), ("bolt", "Inframerah")].into_iter().enumerate() {
+                let active = (idx == 1) == self.show_ir;
+                let col = if active { p.text } else { p.muted };
+                let cx = rect.left() + pad + half * (idx as f32 + 0.5);
+                let cy = rect.center().y;
+                let text = tr(label);
+                let galley = painter.layout_no_wrap(text.to_string(), bold(13.0), col);
+                let icon_s = 15.0;
+                let gap = 6.0;
+                let total = icon_s + gap + galley.size().x;
+                let start_x = cx - total / 2.0;
+                draw_icon(painter, icon, pos2(start_x + icon_s / 2.0, cy), icon_s, col);
+                painter.galley(pos2(start_x + icon_s + gap, cy - galley.size().y / 2.0), galley, col);
+            }
+            if resp.clicked() {
+                if let Some(pos) = resp.interact_pointer_pos() {
+                    self.show_ir = pos.x >= rect.center().x;
+                }
+            }
+        }
+        #[cfg(not(target_os = "android"))]
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let tw = (w - 8.0) / 2.0;
@@ -1642,6 +1719,11 @@ impl App {
                     pressed = Some("VolDown".to_string());
                 }
                 let val = self.volume.max(0) as f32;
+                #[cfg(target_os = "android")]
+                {
+                    let vol_rect = Rect::from_min_size(ui.cursor().min, vec2(slider_w, side));
+                    self.vol_rect = Some(vol_rect);
+                }
                 if let Some(v) = slider(ui, slider_w, val, true) {
                     let v = v.round() as i32;
                     if v != self.volume || self.muted {
