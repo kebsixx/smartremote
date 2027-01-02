@@ -158,6 +158,8 @@ pub struct App {
     pub(crate) update_error: Option<String>,
 
     pub(crate) show_ir: bool,
+    /// Status toggle Play/Pause lokal untuk mode IR (IR satu arah, tanpa umpan balik TV).
+    pub(crate) ir_playing: bool,
     /// Titik awal sentuhan untuk deteksi swipe ganti mode (Android).
     pub(crate) swipe_origin: Option<egui::Pos2>,
     /// Rect slider volume terakhir, untuk mengecualikan drag volume dari swipe.
@@ -243,6 +245,7 @@ impl App {
             update_current: false,
             update_error: None,
             show_ir: false,
+            ir_playing: false,
             swipe_origin: None,
             vol_rect: None,
             ir_has: None,
@@ -1617,7 +1620,7 @@ impl App {
             if let Some(end) = release_pos {
                 if let Some(origin) = self.swipe_origin.take() {
                     if let Some(next_ir) = crate::ir::swipe_target(self.show_ir, origin, end, area, blocked) {
-                        self.show_ir = next_ir;
+                        self.set_show_ir(next_ir);
                     }
                 }
             }
@@ -1682,7 +1685,7 @@ impl App {
             }
             if resp.clicked() {
                 if let Some(pos) = resp.interact_pointer_pos() {
-                    self.show_ir = pos.x >= rect.center().x;
+                    self.set_show_ir(pos.x >= rect.center().x);
                 }
             }
         }
@@ -1691,10 +1694,10 @@ impl App {
             ui.spacing_mut().item_spacing.x = 8.0;
             let tw = (w - 8.0) / 2.0;
             if btn(ui, vec2(tw, 38.0), "WiFi", Some("wifi"), if self.show_ir { Kind::Soft } else { Kind::Tonal }).clicked() {
-                self.show_ir = false;
+                self.set_show_ir(false);
             }
             if btn(ui, vec2(tw, 38.0), "Inframerah", Some("ir"), if self.show_ir { Kind::Tonal } else { Kind::Soft }).clicked() {
-                self.show_ir = true;
+                self.set_show_ir(true);
             }
         });
         ui.add_space(8.0);
@@ -1827,7 +1830,8 @@ impl App {
                 }
             });
             ui.add_space(8.0);
-            if let Some(cmd) = color_keys(ui, 26.0) {
+            let cbar_h = if cfg!(target_os = "android") { 48.0 } else { 26.0 };
+            if let Some(cmd) = color_keys(ui, cbar_h) {
                 pressed = Some(cmd);
             }
         });
@@ -2273,11 +2277,11 @@ impl eframe::App for App {
     }
 }
 
-/// Empat tombol warna remote. Mengembalikan perintah yang ditekan.
-fn color_keys(ui: &mut Ui, height: f32) -> Option<String> {
+/// Empat tombol warna remote. `height` adalah tinggi visual bar; di Android
+/// area sentuh tetap minimal 48dp dan bar diletakkan di tengahnya.
+pub(crate) fn color_keys(ui: &mut Ui, height: f32) -> Option<String> {
     let p = *c();
-    // Target sentuh Android minimum 48dp; visual tetap proporsional.
-    let height = if cfg!(target_os = "android") { height.max(48.0) } else { height };
+    let hit = if cfg!(target_os = "android") { height.max(48.0) } else { height };
     let gap = 8.0;
     let w = (ui.available_width() - 3.0 * gap) / 4.0;
     let mut pressed = None;
@@ -2289,7 +2293,8 @@ fn color_keys(ui: &mut Ui, height: f32) -> Option<String> {
             ("Yellow", Color32::from_rgb(0xD9, 0xA9, 0x3E)),
             ("Blue", Color32::from_rgb(0x4C, 0x88, 0xD6)),
         ] {
-            let (rect, resp) = ui.allocate_exact_size(vec2(w, height), Sense::click());
+            let (area, resp) = ui.allocate_exact_size(vec2(w, hit), Sense::click());
+            let rect = Rect::from_center_size(area.center(), vec2(w, height));
             let painter = ui.painter().clone();
             let hov = resp.hovered();
             painter.rect_filled(rect, CornerRadius::same(7), if hov { lighten(col, 0.18) } else { mix(col, p.field, 0.22) });

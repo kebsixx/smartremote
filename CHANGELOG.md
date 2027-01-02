@@ -3,6 +3,10 @@
 Riwayat perubahan, terbaru di atas. Tiap versi memakai baris `id:` untuk bahasa
 Indonesia dan `en:` untuk bahasa Inggris. Tampil di dialog "Yang baru".
 
+## 1.2.17
+id: Perapihan panel Infrared: tombol warna Merah/Hijau/Kuning/Biru kini berupa bar warna asli dalam satu baris (tinggi visual 32dp, area sentuh tetap 48dp). Transport jadi 3 kolom (Mundur, Play/Jeda, Maju) supaya label tidak terpotong, Play dan Jeda digabung satu tombol toggle, Stop dan Daftar turun ke baris 2 kolom, dan baris dobel Info/Exit dihapus.
+en: Infrared panel cleanup: Red/Green/Yellow/Blue keys are now real color bars in one row (32dp visual height, 48dp touch target). Transport is a 3-column row (Rewind, Play/Pause, Forward) so labels are no longer clipped, Play and Pause are merged into one toggle button, Stop and List moved to a 2-column row, and the duplicate Info/Exit row was removed.
+
 ## 1.2.16
 id: Slider volume tidak lagi mepet: knob di ujung 0/100 diberi ruang di kiri-kanan trek dan jarak antarkontrol di HP ditambah. Ikon segmented WiFi/Inframerah kini pakai ikon WiFi untuk WiFi dan ikon sensor (sinyal IR) untuk Inframerah.
 en: Volume slider breathing room: the knob at 0/100 no longer hugs the minus/plus buttons (end padding on the track) and spacing between controls on phones is wider. The WiFi/Infrared segmented toggle now uses the WiFi icon for WiFi and a sensor icon (IR signal) for Infrared.

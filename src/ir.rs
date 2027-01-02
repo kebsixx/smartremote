@@ -5,7 +5,7 @@
 use eframe::egui::{pos2, vec2, Align2, CornerRadius, Rect, Sense, Ui};
 
 use crate::android_bridge;
-use crate::app::{App, Tab};
+use crate::app::{color_keys, App, Tab};
 use crate::i18n::tr;
 use crate::theme::*;
 
@@ -64,6 +64,15 @@ fn lg_code(name: &str) -> Option<u32> {
 }
 
 impl App {
+    /// Ganti mode WiFi ↔ IR. Saat masuk IR, toggle Play/Pause dimulai ulang
+    /// dari Play karena IR tidak punya umpan balik status pemutaran.
+    pub(crate) fn set_show_ir(&mut self, ir: bool) {
+        if ir && !self.show_ir {
+            self.ir_playing = false;
+        }
+        self.show_ir = ir;
+    }
+
     /// Thumb bar Android: aksi tersering di-pin di zona jempol (bawah tengah),
     /// mengikuti transport aktif (WiFi atau IR). Power sengaja tidak ikut —
     /// tetap di header atas, susah terjangkau untuk menghindari kepencet.
@@ -265,35 +274,39 @@ impl App {
         });
 
         ui.add_space(10.0);
-        row4!(
-            ui,
-            &[
-                ("Rew", "Mundur", Some("rew")),
-                ("Play", "Play", Some("play")),
-                ("Pause", "Jeda", Some("pause")),
-                ("Ff", "Maju", Some("ff")),
-            ]
-        );
+        // Transport 3 kolom supaya label Mundur/Maju tidak terpotong di layar sempit.
+        let bw3 = (w - gap * 2.0) / 3.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            if btn(ui, vec2(bw3, 44.0), "Mundur", Some("rew"), Kind::Key).clicked() {
+                self.ir_send("Rew");
+            }
+            let (picon, plabel) = if self.ir_playing { ("pause", "Jeda") } else { ("play", "Play") };
+            if btn(ui, vec2(bw3, 44.0), plabel, Some(picon), Kind::Key).clicked() {
+                let cmd = toggle_play_pause(&mut self.ir_playing);
+                self.ir_send(cmd);
+            }
+            if btn(ui, vec2(bw3, 44.0), "Maju", Some("ff"), Kind::Key).clicked() {
+                self.ir_send("Ff");
+            }
+        });
         ui.add_space(6.0);
-        row4!(
-            ui,
-            &[
-                ("Stop", "Stop", Some("stop")),
-                ("Red", "Merah", None),
-                ("Green", "Hijau", None),
-                ("Yellow", "Kuning", None),
-            ]
-        );
-        ui.add_space(6.0);
-        row4!(
-            ui,
-            &[
-                ("Blue", "Biru", None),
-                ("List", "Daftar", Some("list")),
-                ("Info", "Info", Some("info")),
-                ("Exit", "Keluar", Some("x")),
-            ]
-        );
+        let bw2 = (w - gap) / 2.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            if btn(ui, vec2(bw2, 44.0), "Stop", Some("stop"), Kind::Key).clicked() {
+                self.ir_playing = false;
+                self.ir_send("Stop");
+            }
+            if btn(ui, vec2(bw2, 44.0), "Daftar", Some("list"), Kind::Key).clicked() {
+                self.ir_send("List");
+            }
+        });
+        ui.add_space(8.0);
+        let bar_h = if cfg!(target_os = "android") { 32.0 } else { 30.0 };
+        if let Some(cmd) = color_keys(ui, bar_h) {
+            self.ir_send(&cmd);
+        }
 
         ui.add_space(10.0);
         card(ui, |ui| {
@@ -331,6 +344,13 @@ impl App {
             });
         });
     }
+}
+
+/// Toggle Play/Pause lokal untuk IR: state `false` = terakhir dikirim Play
+/// (tampilkan Play), `true` = sedang main (tampilkan Pause).
+fn toggle_play_pause(playing: &mut bool) -> &'static str {
+    *playing = !*playing;
+    if *playing { "Play" } else { "Pause" }
 }
 
 /// Deteksi swipe horizontal untuk ganti mode WiFi (false) ↔ Inframerah (true).
@@ -371,6 +391,16 @@ mod tests {
         assert_eq!(&p[2..6], &[560, 560, 560, 560]);
         assert_eq!(&p[6..8], &[560, 1690]);
         assert_eq!(*p.last().unwrap(), 560);
+    }
+
+    #[test]
+    fn ir_play_pause_toggle_alternates_codes() {
+        let mut playing = false;
+        assert_eq!(toggle_play_pause(&mut playing), "Play");
+        assert_eq!(lg_code("Play"), Some(0x20DF0DF2));
+        assert_eq!(toggle_play_pause(&mut playing), "Pause");
+        assert_eq!(lg_code("Pause"), Some(0x20DF5DA2));
+        assert!(playing == false);
     }
 
     #[test]
